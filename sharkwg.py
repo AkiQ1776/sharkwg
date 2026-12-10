@@ -303,7 +303,10 @@ def single_instance(app, edition):
     running window; launching the other edition is refused. Returns the server, or None if we must exit."""
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QMessageBox
-    name = f"sharkwg-gui-{os.getuid() if hasattr(os, 'getuid') else os.environ.get('USERNAME', '')}"
+    if os.name == "nt":
+        name = f"sharkwg-gui-{os.environ.get('USERNAME', '')}"
+    else:                                                # absolute path: independent of $TMPDIR
+        name = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", f"sharkwg-gui-{os.getuid()}")
     s = QLocalSocket(); s.connectToServer(name)
     if s.waitForConnected(500):
         s.write(b"show\n"); s.flush(); s.waitForReadyRead(1000)
