@@ -505,6 +505,11 @@ def connect(loc, avoid_ip=None):
         allow += bypass_ips(st)
     if proto == "ikev2":
         allow += [i + "/32" for i in ips]
+    if proto != "wireguard" and not creds()[0]:
+        raise RuntimeError(("NoBorders" if st["noborders"] else PROTOCOLS[proto]) +
+                           " needs your service credentials: Settings → Service credentials.")
+    if proto == "ikev2" and not Path("/usr/lib/NetworkManager/VPN/nm-strongswan-service.name").exists():
+        raise RuntimeError("IKEv2 support isn't installed: Settings → Install IKEv2 support.")
     prev = session()
     if prev:
         log_session(prev)
@@ -707,7 +712,7 @@ def gui(minimized=False):
     from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
         QStackedWidget, QLineEdit, QTreeWidget, QTreeWidgetItem, QSystemTrayIcon, QMenu, QMessageBox,
         QHeaderView, QScrollArea, QCheckBox, QComboBox, QSpinBox, QPlainTextEdit, QFormLayout, QGroupBox,
-        QFileDialog, QInputDialog, QGraphicsView, QGraphicsScene, QGraphicsEllipseItem, QGraphicsItem)
+        QFileDialog, QInputDialog, QGraphicsView, QGraphicsScene, QGraphicsEllipseItem, QGraphicsItem, QToolTip)
     from PySide6.QtGui import QPainterPath, QPolygonF, QPen, QBrush
     from PySide6.QtCore import QPointF
 
@@ -757,13 +762,22 @@ def gui(minimized=False):
         K = 4
 
         def __init__(self, owner):
-            super().__init__(); self.owner = owner; self.press = None; self.fitted = False
+            super().__init__(); self.owner = owner; self.press = None; self.zoomed = False
             self.setScene(QGraphicsScene(self)); self.setRenderHint(QPainter.Antialiasing)
             self.setDragMode(QGraphicsView.ScrollHandDrag)
             self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
             self.setBackgroundBrush(QColor("#0f1115")); self.setStyleSheet("border:none; background:#0f1115")
             self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-            self.land = None
+            self.land = None; self.setMouseTracking(True); self.setMinimumHeight(150)
+
+        def mouseMoveEvent(self, e):
+            super().mouseMoveEvent(e)
+            if e.buttons(): return
+            it = self.itemAt(e.position().toPoint())
+            if it and it.data(0):
+                QToolTip.showText(e.globalPosition().toPoint(), it.data(1), self)
+            else:
+                QToolTip.hideText()
 
         def draw(self, locs, pings, current):
             K = self.K; sc = self.scene(); sc.clear()
@@ -783,19 +797,19 @@ def gui(minimized=False):
                 d = QGraphicsEllipseItem(-r, -r, 2 * r, 2 * r); d.setPos(l["lon"] * K, -l["lat"] * K)
                 d.setFlag(QGraphicsItem.ItemIgnoresTransformations); d.setBrush(load_color(l["load"]))
                 d.setPen(QPen(QColor("white" if l["id"] == current else "#0f1115"), 2 if l["id"] == current else 1))
-                d.setToolTip(f"{'★ ' if l['id'] in favs else ''}{label(l)}\nPing: {f'{ms} ms' if ms else '–'} · Load: {l['load']}%"
+                d.setData(1, f"{'★ ' if l['id'] in favs else ''}{label(l)}\nPing: {f'{ms} ms' if ms else '–'} · Load: {l['load']}%"
                              + ("\n(connected)" if l["id"] == current else ""))
                 d.setData(0, l["id"]); d.setCursor(Qt.PointingHandCursor); d.setZValue(2 if l["id"] == current else 1)
                 sc.addItem(d)
             sc.setSceneRect(-180 * K, -84 * K, 360 * K, 142 * K)
-            if not self.fitted: self.fit()
+            if not self.zoomed: self.fit()
 
         def fit(self):
-            self.resetTransform(); self.fitInView(self.scene().sceneRect(), Qt.KeepAspectRatio); self.fitted = True
+            self.resetTransform(); self.fitInView(self.scene().sceneRect(), Qt.KeepAspectRatio); self.zoomed = False
 
         def resizeEvent(self, e):
             super().resizeEvent(e)
-            if self.transform().m11() <= self.base_scale() * 1.01: self.fit()
+            if not self.zoomed: self.fit()
 
         def base_scale(self):
             r = self.scene().sceneRect()
@@ -804,6 +818,7 @@ def gui(minimized=False):
         def wheelEvent(self, e):
             f = 1.25 ** (e.angleDelta().y() / 120); cur = self.transform().m11(); base = self.base_scale()
             f = max(base / cur, min(f, base * 24 / cur)); self.scale(f, f)
+            self.zoomed = self.transform().m11() > base * 1.01
 
         def mousePressEvent(self, e):
             self.press = e.position(); super().mousePressEvent(e)
@@ -822,7 +837,7 @@ def gui(minimized=False):
     class Win(QWidget):
         def __init__(self):
             super().__init__()
-            self.setWindowTitle("sharkwg plus"); self.setMinimumSize(380, 640); self.resize(460, 760)
+            self.setWindowTitle("sharkwg plus"); self.setMinimumSize(420, 700); self.resize(560, 900)
             self.setStyleSheet(CSS); self.setWindowIcon(dot_icon(ACCENT))
             self.bus = Bus(); self.bus.done.connect(self.on_done)
             self.state = load_state(); self.locs = fetch_locations(); self.busy = False
@@ -836,9 +851,9 @@ def gui(minimized=False):
             self.bg("refresh", lambda: fetch_locations(refresh=True))
             self.bg("flags", self.load_flags)
             self.connected = is_up(); self.user_down = not self.connected
-            self.poll()
+            self.poll(); QTimer.singleShot(300, self.redraw_maps)
             st = settings()
-            if st["autoconnect_startup"] and not self.connected and not official_app_up():
+            if st["autoconnect_startup"] and not self.connected and not official_app_up() and not os.environ.get("SHARKWG_TEST"):
                 QTimer.singleShot(1500, self.toggle)
 
         # ---- helpers
@@ -902,7 +917,7 @@ def gui(minimized=False):
             row.addWidget(self.pausebtn); row.addWidget(self.speedbtn); row.addStretch(); v.addLayout(row)
             self.speedlbl = sub(); self.speedlbl.setAlignment(Qt.AlignCenter); v.addWidget(self.speedlbl)
             self.shortrow = QHBoxLayout(); v.addLayout(self.shortrow)
-            v.addStretch()
+            self.homemap = MapView(self); v.addWidget(self.homemap, 1)
             v.addWidget(sub("Selected location"))
             self.locbtn = QPushButton(objectName="loc"); self.locbtn.setMinimumHeight(56)
             bl = QHBoxLayout(self.locbtn); bl.setContentsMargins(12, 6, 12, 6)
@@ -1246,6 +1261,13 @@ def gui(minimized=False):
                             "Hover for ping/load, click to connect. Scroll to zoom, drag to pan."))
             self.stack.addWidget(w)
 
+        def redraw_maps(self):
+            s = session() if self.connected else None
+            maps = [self.homemap] + ([self.map] if self.stack.currentIndex() == 4 else [])
+            for mp in maps:
+                try: mp.draw(self.locs, self.pings, s and s["id"])
+                except Exception: pass
+
         def open_map(self):
             s = session() if self.connected else None
             self.stack.setCurrentIndex(4)
@@ -1332,7 +1354,7 @@ def gui(minimized=False):
         def watchdog(self):
             """Auto-connect, pause resume, IP rotation and unexpected-drop recovery."""
             st = settings(); now = time.time()
-            if self.busy or official_app_up(): return
+            if self.busy or official_app_up() or os.environ.get("SHARKWG_TEST"): return
             if self.paused_until and now >= self.paused_until:
                 self.paused_until = 0; self.go(self.selected() or smart(self.locs, self.pings)); return
             if self.paused_until: return
@@ -1358,7 +1380,7 @@ def gui(minimized=False):
             if tag == "flags" and isinstance(res, dict):
                 self.icons = {cc: QIcon(p) for cc, p in res.items()}; self.refresh_home(); return
             if tag == "refresh" and isinstance(res, list) and res:
-                self.locs = res; self.refresh_home(); return
+                self.locs = res; self.refresh_home(); self.redraw_maps(); return
             if tag == "msg":
                 QMessageBox.information(self, "sharkwg", str(res)); self.load_settings_page(); return
             if tag in ("bypass", "fwidle"):
@@ -1366,7 +1388,7 @@ def gui(minimized=False):
                 return
             if tag == "ping":
                 self.pingbtn.setEnabled(True)
-                if isinstance(res, dict): self.pings = res; self.fill_tree(); self.refresh_home(); self.show_ping_age()
+                if isinstance(res, dict): self.pings = res; self.fill_tree(); self.refresh_home(); self.show_ping_age(); self.redraw_maps()
                 else: self.pinginfo.setText(f"Ping failed: {res}")
                 return
             if tag == "speed":
@@ -1419,7 +1441,9 @@ def gui(minimized=False):
                 self.tray.setIcon(dot_icon(ACCENT if self.connected else "#3a3f47"))
                 self.tray.setToolTip("sharkwg: " + ("connected" if self.connected else "not connected"))
                 self.tray_toggle.setText("Disconnect" if self.connected else "Connect")
-                self.refresh_home(); self.watchdog()
+                self.refresh_home()
+                if was != self.connected: self.redraw_maps()
+                self.watchdog()
 
     app = QApplication(sys.argv); app.setApplicationName(APP); app.setDesktopFileName(APP)
     app.setQuitOnLastWindowClosed(False)
