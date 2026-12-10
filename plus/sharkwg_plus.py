@@ -1297,7 +1297,7 @@ def gui(minimized=False):
         def add_dedicated(self):
             from PySide6.QtWidgets import QFileDialog, QMessageBox
             QMessageBox.information(self, "Add dedicated IP",
-                "sharkwg connects to your dedicated IP with its WireGuard config file:\n\n"
+                "SharkWG connects to your dedicated IP with its WireGuard config file:\n\n"
                 "1. Open my.surfshark.com → VPN → Manual setup → WireGuard.\n"
                 "2. Choose your Dedicated IP as the location and download the .conf file.\n"
                 "3. Select that file in the next window.\n\n"
@@ -1439,7 +1439,7 @@ def gui(minimized=False):
                  "then on this page open My account → Enter login code and type the 6-character code it shows.")
             link(f, "Account dashboard", "https://my.surfshark.com/", "Your Surfshark account: devices, add-ons, Alert, Incogni and more.")
 
-            f = box("Help & legal", "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.")
+            f = box("Help & legal", "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.")
             link(f, "Get help", "https://support.surfshark.com/", "Surfshark's help center and 24/7 live chat.")
             link(f, "Report a SharkWG bug", "https://github.com/AkiQ1776/sharkwg/issues", "Problems with this app itself.")
             link(f, "Privacy policy", "https://surfshark.com/privacy", "Surfshark's privacy policy.")
@@ -1949,7 +1949,7 @@ TRANSLATIONS = {
         "Refresh locations": "Standorte aktualisieren",
         "Report a SharkWG bug ↗": "SharkWG-Fehler melden ↗",
         "Reset": "Zurücksetzen",
-        "Restart SharkWG now to change the language?": "sharkwg jetzt neu starten, um die Sprache zu ändern?",
+        "Restart SharkWG now to change the language?": "SharkWG jetzt neu starten, um die Sprache zu ändern?",
         "Rotate every": "Wechseln alle",
         "Rotating IP": "Wechselnde IP",
         "Round-trip time from your PC to the server (lower = snappier)": "Laufzeit von deinem PC zum Server (niedriger = reaktionsschneller)",
@@ -2000,7 +2000,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "eine Domain oder IP pro Zeile",
         "service password": "Dienstpasswort",
         "service username": "Dienst-Benutzername",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg ist eine inoffizielle App und erhebt keine Daten. Für dein VPN-Konto gelten die Richtlinien von Surfshark.",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG ist eine inoffizielle App und erhebt keine Daten. Für dein VPN-Konto gelten die Richtlinien von Surfshark.",
         "trusted Wi-Fi names, one per line": "Namen vertrauenswürdiger WLANs, einer pro Zeile",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ Zugangsdaten für {user} gespeichert. Alles bereit: OpenVPN, IKEv2 und NoBorders verwenden sie.",
         "＋ Add your dedicated IP…": "＋ Dedizierte IP hinzufügen…",
@@ -2155,7 +2155,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "un dominio o IP por línea",
         "service password": "contraseña de servicio",
         "service username": "usuario de servicio",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg es una app no oficial y no recopila datos. Las políticas de Surfshark se aplican a tu cuenta VPN.",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG es una app no oficial y no recopila datos. Las políticas de Surfshark se aplican a tu cuenta VPN.",
         "trusted Wi-Fi names, one per line": "nombres de Wi-Fi de confianza, uno por línea",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ Credenciales guardadas para {user}. Todo listo: OpenVPN, IKEv2 y NoBorders las usarán.",
         "＋ Add your dedicated IP…": "＋ Añadir tu IP dedicada…",
@@ -2310,7 +2310,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "un domaine ou une IP par ligne",
         "service password": "mot de passe de service",
         "service username": "nom d'utilisateur de service",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg est une appli non officielle et ne collecte aucune donnée. Les politiques de Surfshark s'appliquent à votre compte VPN.",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG est une appli non officielle et ne collecte aucune donnée. Les politiques de Surfshark s'appliquent à votre compte VPN.",
         "trusted Wi-Fi names, one per line": "noms des Wi-Fi approuvés, un par ligne",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ Identifiants enregistrés pour {user}. Tout est prêt : OpenVPN, IKEv2 et NoBorders les utiliseront.",
         "＋ Add your dedicated IP…": "＋ Ajouter votre IP dédiée…",
@@ -2412,7 +2412,7 @@ TRANSLATIONS = {
         "Recent servers": "最近のサーバー",
         "Reconnect now to apply the changes?": "変更を適用するために今すぐ再接続しますか？",
         "Refresh locations": "ロケーションを更新",
-        "Report a SharkWG bug ↗": "sharkwg の不具合を報告 ↗",
+        "Report a SharkWG bug ↗": "SharkWG の不具合を報告 ↗",
         "Reset": "リセット",
         "Restart SharkWG now to change the language?": "言語を変更するために今すぐ SharkWG を再起動しますか？",
         "Rotate every": "ローテーション間隔",
@@ -2465,7 +2465,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "1行に1ドメインまたはIP",
         "service password": "サービスパスワード",
         "service username": "サービスユーザー名",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg は非公式アプリで、データを収集しません。VPNアカウントには Surfshark のポリシーが適用されます。",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG は非公式アプリで、データを収集しません。VPNアカウントには Surfshark のポリシーが適用されます。",
         "trusted Wi-Fi names, one per line": "信頼するWi-Fi名（1行に1つ）",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ {user} の認証情報を保存しました。準備完了です：OpenVPN、IKEv2、NoBorders で使用されます。",
         "＋ Add your dedicated IP…": "＋ 専用IPを追加…",
@@ -2520,12 +2520,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "ISO 코드, 예: US, GB",
         "Install / update root helper": "루트 도우미 설치 / 업데이트",
         "Install IKEv2 support": "IKEv2 지원 설치",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "작은 루트 도우미를 설치합니다 (비밀번호를 한 번 묻습니다). 킬 스위치,\nLAN에서 숨김, 앱별 바이패스에 필요하며, 덕분에 sharkwg가 매번 비밀번호를 묻지 않아도 됩니다.\nsharkwg를 업데이트한 후 다시 실행하세요.",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "작은 루트 도우미를 설치합니다 (비밀번호를 한 번 묻습니다). 킬 스위치,\nLAN에서 숨김, 앱별 바이패스에 필요하며, 덕분에 SharkWG가 매번 비밀번호를 묻지 않아도 됩니다.\nsharkwg를 업데이트한 후 다시 실행하세요.",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "NetworkManager가 IKEv2 연결에 사용하는 시스템 구성 요소인 strongSwan을 설치합니다\n(비밀번호를 묻습니다). IKEv2 프로토콜을 사용할 때만 필요합니다.",
         "Invisible on LAN": "LAN에서 숨김",
         "Kill switch": "킬 스위치",
         "Language": "언어",
-        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "앱 언어입니다. 변경하면 sharkwg가 다시 시작됩니다 (VPN은 연결된 상태로 유지).",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "앱 언어입니다. 변경하면 SharkWG가 다시 시작됩니다 (VPN은 연결된 상태로 유지).",
         "Launch app (Bypasser)": "앱 실행 (Bypasser)",
         "Launch at login (in the tray)": "로그인 시 실행 (트레이에서)",
         "Light": "라이트",
@@ -2567,9 +2567,9 @@ TRANSLATIONS = {
         "Recent servers": "최근 서버",
         "Reconnect now to apply the changes?": "변경 사항을 적용하려면 지금 다시 연결할까요?",
         "Refresh locations": "위치 새로고침",
-        "Report a SharkWG bug ↗": "sharkwg 버그 신고 ↗",
+        "Report a SharkWG bug ↗": "SharkWG 버그 신고 ↗",
         "Reset": "초기화",
-        "Restart SharkWG now to change the language?": "언어를 바꾸려면 지금 sharkwg를 다시 시작할까요?",
+        "Restart SharkWG now to change the language?": "언어를 바꾸려면 지금 SharkWG를 다시 시작할까요?",
         "Rotate every": "교체 주기",
         "Rotating IP": "로테이팅 IP",
         "Round-trip time from your PC to the server (lower = snappier)": "내 PC에서 서버까지의 왕복 시간 (낮을수록 빠름)",
@@ -2620,7 +2620,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "한 줄에 도메인 또는 IP 하나",
         "service password": "서비스 비밀번호",
         "service username": "서비스 사용자 이름",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg는 비공식 앱이며 데이터를 수집하지 않습니다. VPN 계정에는 Surfshark의 정책이 적용됩니다.",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG는 비공식 앱이며 데이터를 수집하지 않습니다. VPN 계정에는 Surfshark의 정책이 적용됩니다.",
         "trusted Wi-Fi names, one per line": "신뢰하는 Wi-Fi 이름, 한 줄에 하나",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ {user}의 자격 증명을 저장했습니다. 준비 완료: OpenVPN, IKEv2, NoBorders에서 사용됩니다.",
         "＋ Add your dedicated IP…": "＋ 전용 IP 추가…",
@@ -2775,7 +2775,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "um domínio ou IP por linha",
         "service password": "senha de serviço",
         "service username": "usuário de serviço",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "O SharkWG é um app não oficial e não coleta dados. As políticas da Surfshark se aplicam à sua conta VPN.",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "O SharkWG é um app não oficial e não coleta dados. As políticas da Surfshark se aplicam à sua conta VPN.",
         "trusted Wi-Fi names, one per line": "nomes de Wi-Fi confiáveis, um por linha",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ Credenciais salvas para {user}. Tudo pronto: OpenVPN, IKEv2 e NoBorders vão usá-las.",
         "＋ Add your dedicated IP…": "＋ Adicionar seu IP dedicado…",
@@ -2930,7 +2930,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "每行一个域名或 IP",
         "service password": "服务密码",
         "service username": "服务用户名",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg 是非官方应用，不收集任何数据。您的 VPN 账户适用 Surfshark 的政策。",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG 是非官方应用，不收集任何数据。您的 VPN 账户适用 Surfshark 的政策。",
         "trusted Wi-Fi names, one per line": "受信任的 Wi-Fi 名称，每行一个",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ 已为 {user} 保存凭据。一切就绪：OpenVPN、IKEv2 和 NoBorders 将使用它们。",
         "＋ Add your dedicated IP…": "＋ 添加您的专用 IP…",
@@ -3085,7 +3085,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "每行一個網域或 IP",
         "service password": "服務密碼",
         "service username": "服務使用者名稱",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "sharkwg 是非官方應用程式，不收集任何資料。您的 VPN 帳戶適用 Surfshark 的政策。",
+        "SharkWG is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "SharkWG 是非官方應用程式，不收集任何資料。您的 VPN 帳戶適用 Surfshark 的政策。",
         "trusted Wi-Fi names, one per line": "受信任的 Wi-Fi 名稱，每行一個",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ 已儲存 {user} 的憑證。一切就緒：OpenVPN、IKEv2 和 NoBorders 將使用它們。",
         "＋ Add your dedicated IP…": "＋ 新增您的專用 IP…",

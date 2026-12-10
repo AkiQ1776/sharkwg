@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""sharkwg: unofficial Surfshark WireGuard client (NetworkManager backend + Qt GUI).
+"""SharkWG: unofficial Surfshark WireGuard client (NetworkManager backend + Qt GUI).
 
 Not affiliated with or endorsed by Surfshark.
 
@@ -623,7 +623,7 @@ def gui():
         def add_dedicated(self):
             from PySide6.QtWidgets import QFileDialog, QMessageBox
             QMessageBox.information(self, "Add dedicated IP",
-                "sharkwg connects to your dedicated IP with its WireGuard config file:\n\n"
+                "SharkWG connects to your dedicated IP with its WireGuard config file:\n\n"
                 "1. Open my.surfshark.com → VPN → Manual setup → WireGuard.\n"
                 "2. Choose your Dedicated IP as the location and download the .conf file.\n"
                 "3. Select that file in the next window.\n\n"
