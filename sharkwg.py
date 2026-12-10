@@ -384,7 +384,7 @@ def gui():
     def make_css():
         return f"""
     QWidget {{ background:#14161a; color:#e6e6e6; font-size:13px; }}
-    QPushButton#power {{ border-radius:85px; font-size:64px; color:white; }}
+    QPushButton#power {{ border-radius:70px; font-size:52px; color:white; }}
     QPushButton#loc {{ background:#1f2228; border:1px solid #2c3038; border-radius:10px;
                       padding:12px; text-align:left; font-size:14px; }}
     QPushButton#loc:hover, QPushButton#chip:hover {{ border-color:{ACCENT}; }}
@@ -453,7 +453,7 @@ def gui():
             m.addAction("Quit", self.quit); menu_btn.setMenu(m)
             top.addWidget(t); top.addStretch(); top.addWidget(menu_btn); v.addLayout(top)
             v.addSpacing(30)
-            self.power = QPushButton("⏻", objectName="power"); self.power.setFixedSize(170, 170)
+            self.power = QPushButton("⏻", objectName="power"); self.power.setFixedSize(140, 140)
             self.power.setCursor(Qt.PointingHandCursor); self.power.clicked.connect(self.toggle)
             v.addWidget(self.power, 0, Qt.AlignHCenter); v.addSpacing(18)
             self.status = QLabel("Not connected", objectName="status", alignment=Qt.AlignCenter)
