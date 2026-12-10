@@ -1019,6 +1019,8 @@ def gui(minimized=False):
             bl.addWidget(self.locflag); bl.addWidget(self.loctext, 1); bl.addWidget(arrow)
             self.locbtn.setCursor(Qt.PointingHandCursor); self.locbtn.clicked.connect(self.open_picker)
             v.addWidget(self.locbtn); v.addSpacing(8)
+            v.addWidget(sub("Dedicated IP"))
+            self.dipbox = QVBoxLayout(); v.addLayout(self.dipbox)
             v.addWidget(sub("Recent"))
             self.chips = QVBoxLayout(); v.addLayout(self.chips)
             self.stack.addWidget(w); self.refresh_home()
@@ -1031,6 +1033,24 @@ def gui(minimized=False):
             txt = label(sel) if sel else f"Smart location: {label(shown) if shown else '…'}"
             if shown and self.pings.get(shown["id"]): txt += f"  ·  {self.pings[shown['id']]} ms"
             self.loctext.setText(txt); self.locflag.setPixmap(self.icon_for(shown).pixmap(28, 20))
+            dsig = (tuple(l["id"] for l in self.locs if l["kind"] == "dedicated"), self.connected,
+                    (self.selected() or {}).get("id"), len(self.icons))
+            if dsig != getattr(self, "_dip_sig", None):
+                self._dip_sig = dsig
+                while self.dipbox.count():
+                    it = self.dipbox.takeAt(0)
+                    if it.widget(): it.widget().deleteLater()
+                ded = [l for l in self.locs if l["kind"] == "dedicated"]
+                for l in ded:
+                    on = self.connected and (self.selected() or {}).get("id") == l["id"]
+                    b = QPushButton(("●  " if on else "") + label(l), objectName="chip"); b.setIcon(self.icon_for(l))
+                    b.setStyleSheet("text-align:left" + (f"; border-color:{ACCENT}" if on else ""))
+                    b.setToolTip("Disconnect" if on else "Connect to your dedicated IP")
+                    b.clicked.connect(self.toggle if on else (lambda _=0, l=l: self.go(l)))
+                    self.dipbox.addWidget(b)
+                if not ded:
+                    b = QPushButton("＋ Add your dedicated IP…", objectName="chip"); b.setStyleSheet("text-align:left")
+                    b.clicked.connect(self.add_dedicated); self.dipbox.addWidget(b)
             st = settings()
             sig = (tuple(self.state.get("recent", [])), self.connected, tuple(st["shortcuts"]), tuple(st["bypass_apps"]), len(self.icons))
             rebuild = sig != getattr(self, "_home_sig", None); self._home_sig = sig
