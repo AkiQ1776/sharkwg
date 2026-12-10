@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Windows backend for sharkwg (lite) and sharkwg-plus.
+"""Windows backend for SharkWG (lite) and sharkwg-plus.
 
 Replaces the Linux/NetworkManager functions of the app module with Windows equivalents:
   WireGuard  -> official WireGuard for Windows (wireguard.exe /installtunnelservice)

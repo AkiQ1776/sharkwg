@@ -1,4 +1,4 @@
-# sharkwg
+# SharkWG
 
 Unofficial Surfshark WireGuard client for Linux: a small Qt app and CLI that uses NetworkManager's built-in WireGuard support.
 

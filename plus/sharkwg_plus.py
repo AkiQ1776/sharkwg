@@ -795,7 +795,7 @@ def cli(argv):
 
 # ---------------------------------------------------------------- GUI
 def single_instance(app, edition):
-    """One sharkwg window at a time (lite OR plus). A second launch of the same edition raises the
+    """One SharkWG window at a time (lite OR plus). A second launch of the same edition raises the
     running window; launching the other edition is refused. Returns the server, or None if we must exit."""
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QMessageBox
@@ -1425,13 +1425,13 @@ def gui(minimized=False):
             lg = QComboBox()
             for k, n in LANGS.items(): lg.addItem(n, k)
             lg.setCurrentIndex(max(0, lg.findData(LANG[0])))
-            lg.setToolTip(tr("Language of the app. Changing it restarts sharkwg (the VPN stays connected)."))
+            lg.setToolTip(tr("Language of the app. Changing it restarts SharkWG (the VPN stays connected)."))
             lg.activated.connect(lambda _: self.set_language(lg.currentData())); f.addRow("Language", lg)
 
             def link(f, text, url, tip):
                 b = QPushButton(text + " ↗", objectName="chip"); b.setToolTip(tip)
                 b.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(url))); f.addRow(b); return b
-            f = box("My account", "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.")
+            f = box("My account", "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.")
             link(f, "Subscription & billing", "https://my.surfshark.com/account/subscription/payments",
                  "See your plan, renewal date and payment method; upgrade, or cancel auto-renewal.")
             link(f, "Enter login code", "https://my.surfshark.com/account",
@@ -1441,7 +1441,7 @@ def gui(minimized=False):
 
             f = box("Help & legal", "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.")
             link(f, "Get help", "https://support.surfshark.com/", "Surfshark's help center and 24/7 live chat.")
-            link(f, "Report a sharkwg bug", "https://github.com/AkiQ1776/sharkwg/issues", "Problems with this app itself.")
+            link(f, "Report a SharkWG bug", "https://github.com/AkiQ1776/sharkwg/issues", "Problems with this app itself.")
             link(f, "Privacy policy", "https://surfshark.com/privacy", "Surfshark's privacy policy.")
             link(f, "Terms of service", "https://surfshark.com/terms-of-service", "Surfshark's terms of service.")
 
@@ -1471,7 +1471,7 @@ def gui(minimized=False):
             self.helper_lbl = sub(); f.addRow(self.helper_lbl)
             hb = QPushButton("Install / update root helper", objectName="chip"); hb.clicked.connect(self.install_helper)
             hb.setToolTip("Installs a small root helper (asks for your password once). It's needed for the kill switch,\n"
-                          "Invisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\n"
+                          "Invisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\n"
                           "Run it again after updating sharkwg.")
             f.addRow(hb)
             ib = QPushButton("Install IKEv2 support", objectName="chip")
@@ -1666,7 +1666,7 @@ def gui(minimized=False):
             st = settings()
             if st.get("language") == code: return
             st["language"] = code; save_settings(st)
-            if QMessageBox.question(self, "SharkWG Plus", tr("Restart sharkwg now to change the language?")) == QMessageBox.Yes:
+            if QMessageBox.question(self, "SharkWG Plus", tr("Restart SharkWG now to change the language?")) == QMessageBox.Yes:
                 self.restart()
 
         def restart(self):
@@ -1900,12 +1900,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "ISO-Codes, z. B. US, GB",
         "Install / update root helper": "Root-Helfer installieren / aktualisieren",
         "Install IKEv2 support": "IKEv2-Unterstützung installieren",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Installiert einen kleinen Root-Helfer (fragt einmalig nach deinem Passwort). Er wird für den Kill Switch,\nUnsichtbar im LAN und den App-Bypass benötigt, damit sharkwg nicht jedes Mal nach deinem Passwort fragen muss.\nFühre ihn nach einem Update von sharkwg erneut aus.",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Installiert einen kleinen Root-Helfer (fragt einmalig nach deinem Passwort). Er wird für den Kill Switch,\nUnsichtbar im LAN und den App-Bypass benötigt, damit SharkWG nicht jedes Mal nach deinem Passwort fragen muss.\nFühre ihn nach einem Update von SharkWG erneut aus.",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "Installiert strongSwan, die Systemkomponente, die NetworkManager für IKEv2-Verbindungen verwendet\n(fragt nach deinem Passwort). Nur nötig, wenn du das IKEv2-Protokoll nutzt.",
         "Invisible on LAN": "Unsichtbar im LAN",
         "Kill switch": "Kill Switch",
         "Language": "Sprache",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "Sprache der App. Eine Änderung startet sharkwg neu (das VPN bleibt verbunden).",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "Sprache der App. Eine Änderung startet SharkWG neu (das VPN bleibt verbunden).",
         "Launch app (Bypasser)": "App starten (Bypasser)",
         "Launch at login (in the tray)": "Beim Anmelden starten (im Tray)",
         "Light": "Hell",
@@ -1928,7 +1928,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP oder NoBorders: Ein Netzwerk blockiert VPNs, etwa im Hotel, bei der Arbeit oder im öffentlichen WLAN, oder ein Land filtert VPNs.\nIKEv2: vor allem für Smartphones, die zwischen Netzwerken wechseln; auf einem Desktop bringt es wenig.",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "OpenVPN TCP über die verschleierten Server von Surfshark, für Netzwerke, die VPNs blockieren. Benötigt Dienst-Zugangsdaten.",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "Öffnet my.surfshark.com → VPN → Manual setup. Melde dich an, wähle ein beliebiges Protokoll\nund öffne dann den Tab „Credentials“, um deinen Dienst-Benutzernamen und dein Passwort zu kopieren.\nDas sind NICHT deine Surfshark-E-Mail-Adresse und dein Passwort.",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "Öffnet dein Konto auf my.surfshark.com im Browser (dort anmelden). sharkwg selbst meldet sich nie an.",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "Öffnet dein Konto auf my.surfshark.com im Browser (dort anmelden). SharkWG selbst meldet sich nie an.",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "Optional. Wähle das IKEv2-Stammzertifikat von Surfshark (.crt/.pem), herunterladbar unter\nmy.surfshark.com → Manual setup → IKEv2. Ohne es werden die integrierten\nZertifizierungsstellen des Systems versucht, was meist funktioniert.",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "Andere Geräte in deinem lokalen Netzwerk können diesen PC nicht erreichen. Benötigt den Root-Helfer.",
         "Password": "Passwort",
@@ -1947,9 +1947,9 @@ TRANSLATIONS = {
         "Recent servers": "Letzte Server",
         "Reconnect now to apply the changes?": "Jetzt neu verbinden, um die Änderungen anzuwenden?",
         "Refresh locations": "Standorte aktualisieren",
-        "Report a sharkwg bug ↗": "sharkwg-Fehler melden ↗",
+        "Report a SharkWG bug ↗": "SharkWG-Fehler melden ↗",
         "Reset": "Zurücksetzen",
-        "Restart sharkwg now to change the language?": "sharkwg jetzt neu starten, um die Sprache zu ändern?",
+        "Restart SharkWG now to change the language?": "sharkwg jetzt neu starten, um die Sprache zu ändern?",
         "Rotate every": "Wechseln alle",
         "Rotating IP": "Wechselnde IP",
         "Round-trip time from your PC to the server (lower = snappier)": "Laufzeit von deinem PC zum Server (niedriger = reaktionsschneller)",
@@ -2055,12 +2055,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "Códigos ISO, p. ej. US, GB",
         "Install / update root helper": "Instalar / actualizar el asistente root",
         "Install IKEv2 support": "Instalar compatibilidad con IKEv2",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Instala un pequeño asistente root (pide tu contraseña una vez). Es necesario para el kill switch,\nInvisible en LAN y el bypass por app, así sharkwg no tiene que pedirte la contraseña cada vez.\nVuelve a ejecutarlo después de actualizar sharkwg.",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Instala un pequeño asistente root (pide tu contraseña una vez). Es necesario para el kill switch,\nInvisible en LAN y el bypass por app, así SharkWG no tiene que pedirte la contraseña cada vez.\nVuelve a ejecutarlo después de actualizar sharkwg.",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "Instala strongSwan, el componente del sistema que NetworkManager usa para las conexiones IKEv2\n(pide tu contraseña). Solo es necesario si usas el protocolo IKEv2.",
         "Invisible on LAN": "Invisible en LAN",
         "Kill switch": "Kill switch",
         "Language": "Idioma",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "Idioma de la app. Al cambiarlo se reinicia sharkwg (la VPN sigue conectada).",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "Idioma de la app. Al cambiarlo se reinicia SharkWG (la VPN sigue conectada).",
         "Launch app (Bypasser)": "Abrir app (Bypasser)",
         "Launch at login (in the tray)": "Iniciar al arrancar sesión (en la bandeja)",
         "Light": "Claro",
@@ -2083,7 +2083,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP o NoBorders: una red bloquea las VPN, como en hoteles, trabajo o Wi-Fi público, o un país con filtrado de VPN.\nIKEv2: sobre todo para teléfonos que cambian de red; aporta poco en un escritorio.",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "OpenVPN TCP a través de los servidores ofuscados de Surfshark, para redes que bloquean las VPN. Requiere credenciales de servicio.",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "Abre my.surfshark.com → VPN → Manual setup. Inicia sesión, elige cualquier protocolo\ny abre la pestaña Credentials para copiar tu usuario y contraseña de servicio.\nNO son el correo ni la contraseña de tu cuenta de Surfshark.",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "Abre tu cuenta en my.surfshark.com en el navegador (inicia sesión allí). sharkwg nunca inicia sesión por sí mismo.",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "Abre tu cuenta en my.surfshark.com en el navegador (inicia sesión allí). SharkWG nunca inicia sesión por sí mismo.",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "Opcional. Elige el certificado raíz IKEv2 de Surfshark (.crt/.pem), descargable en\nmy.surfshark.com → Manual setup → IKEv2. Sin él, se prueban las autoridades\nde certificación integradas del sistema, lo que normalmente funciona.",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "Otros dispositivos de tu red local no pueden acceder a este PC. Requiere el asistente root.",
         "Password": "Contraseña",
@@ -2102,9 +2102,9 @@ TRANSLATIONS = {
         "Recent servers": "Servidores recientes",
         "Reconnect now to apply the changes?": "¿Reconectar ahora para aplicar los cambios?",
         "Refresh locations": "Actualizar ubicaciones",
-        "Report a sharkwg bug ↗": "Informar de un error de sharkwg ↗",
+        "Report a SharkWG bug ↗": "Informar de un error de SharkWG ↗",
         "Reset": "Restablecer",
-        "Restart sharkwg now to change the language?": "¿Reiniciar sharkwg ahora para cambiar el idioma?",
+        "Restart SharkWG now to change the language?": "¿Reiniciar SharkWG ahora para cambiar el idioma?",
         "Rotate every": "Rotar cada",
         "Rotating IP": "IP rotativa",
         "Round-trip time from your PC to the server (lower = snappier)": "Tiempo de ida y vuelta desde tu PC al servidor (menos = más fluido)",
@@ -2210,12 +2210,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "Codes ISO, p. ex. US, GB",
         "Install / update root helper": "Installer / mettre à jour l'assistant root",
         "Install IKEv2 support": "Installer la prise en charge d'IKEv2",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Installe un petit assistant root (demande votre mot de passe une seule fois). Il est nécessaire pour le kill switch,\nl'invisibilité sur le LAN et le bypass par appli, afin que sharkwg n'ait pas à demander votre mot de passe à chaque fois.\nRelancez-le après une mise à jour de sharkwg.",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Installe un petit assistant root (demande votre mot de passe une seule fois). Il est nécessaire pour le kill switch,\nl'invisibilité sur le LAN et le bypass par appli, afin que SharkWG n'ait pas à demander votre mot de passe à chaque fois.\nRelancez-le après une mise à jour de sharkwg.",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "Installe strongSwan, le composant système que NetworkManager utilise pour les connexions IKEv2\n(demande votre mot de passe). Nécessaire uniquement si vous utilisez le protocole IKEv2.",
         "Invisible on LAN": "Invisible sur le LAN",
         "Kill switch": "Kill switch",
         "Language": "Langue",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "Langue de l'appli. Son changement redémarre sharkwg (le VPN reste connecté).",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "Langue de l'appli. Son changement redémarre SharkWG (le VPN reste connecté).",
         "Launch app (Bypasser)": "Lancer l'appli (Bypasser)",
         "Launch at login (in the tray)": "Lancer à l'ouverture de session (dans la barre d'état)",
         "Light": "Clair",
@@ -2238,7 +2238,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP ou NoBorders : un réseau bloque les VPN, comme à l'hôtel, au travail ou sur un Wi-Fi public, ou un pays filtre les VPN.\nIKEv2 : surtout pour les téléphones qui passent d'un réseau à l'autre ; peu utile sur un ordinateur de bureau.",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "OpenVPN TCP via les serveurs obfusqués de Surfshark, pour les réseaux qui bloquent les VPN. Nécessite des identifiants de service.",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "Ouvre my.surfshark.com → VPN → Manual setup. Connectez-vous, choisissez un protocole,\npuis ouvrez l'onglet Credentials pour copier votre nom d'utilisateur et mot de passe de service.\nCe ne sont PAS votre e-mail et mot de passe Surfshark.",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "Ouvre votre compte sur my.surfshark.com dans le navigateur (connectez-vous là-bas). sharkwg lui-même ne se connecte jamais.",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "Ouvre votre compte sur my.surfshark.com dans le navigateur (connectez-vous là-bas). SharkWG lui-même ne se connecte jamais.",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "Facultatif. Choisissez le certificat racine IKEv2 de Surfshark (.crt/.pem), téléchargeable sur\nmy.surfshark.com → Manual setup → IKEv2. Sans lui, les autorités de\ncertification intégrées au système sont essayées, ce qui fonctionne généralement.",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "Les autres appareils de votre réseau local ne peuvent pas joindre ce PC. Nécessite l'assistant root.",
         "Password": "Mot de passe",
@@ -2257,9 +2257,9 @@ TRANSLATIONS = {
         "Recent servers": "Serveurs récents",
         "Reconnect now to apply the changes?": "Se reconnecter maintenant pour appliquer les changements ?",
         "Refresh locations": "Actualiser les emplacements",
-        "Report a sharkwg bug ↗": "Signaler un bug de sharkwg ↗",
+        "Report a SharkWG bug ↗": "Signaler un bug de SharkWG ↗",
         "Reset": "Réinitialiser",
-        "Restart sharkwg now to change the language?": "Redémarrer sharkwg maintenant pour changer la langue ?",
+        "Restart SharkWG now to change the language?": "Redémarrer SharkWG maintenant pour changer la langue ?",
         "Rotate every": "Changer toutes les",
         "Rotating IP": "IP rotative",
         "Round-trip time from your PC to the server (lower = snappier)": "Temps d'aller-retour entre votre PC et le serveur (plus bas = plus réactif)",
@@ -2365,12 +2365,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "ISOコード（例：US、GB）",
         "Install / update root helper": "root ヘルパーをインストール / 更新",
         "Install IKEv2 support": "IKEv2 サポートをインストール",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "小さな root ヘルパーをインストールします（パスワードを一度だけ求められます）。キルスイッチ、\nLANで非表示、アプリごとのBypassに必要で、sharkwg が毎回パスワードを求めずに済みます。\nsharkwg の更新後は再度実行してください。",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "小さな root ヘルパーをインストールします（パスワードを一度だけ求められます）。キルスイッチ、\nLANで非表示、アプリごとのBypassに必要で、SharkWG が毎回パスワードを求めずに済みます。\nsharkwg の更新後は再度実行してください。",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "NetworkManager が IKEv2 接続に使用するシステムコンポーネント strongSwan をインストールします\n（パスワードを求められます）。IKEv2 プロトコルを使う場合にのみ必要です。",
         "Invisible on LAN": "LANで非表示",
         "Kill switch": "キルスイッチ",
         "Language": "言語",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "アプリの言語。変更すると sharkwg が再起動します（VPNは接続されたままです）。",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "アプリの言語。変更すると SharkWG が再起動します（VPNは接続されたままです）。",
         "Launch app (Bypasser)": "アプリを起動（Bypasser）",
         "Launch at login (in the tray)": "ログイン時に起動（トレイ）",
         "Light": "ライト",
@@ -2393,7 +2393,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP または NoBorders：ホテル、職場、公共Wi-Fi、VPNをフィルタリングする国など、ネットワークがVPNをブロックする場合。\nIKEv2：主にネットワーク間を移動するスマートフォン向けで、デスクトップではほとんど効果がありません。",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "ネットワークでVPNがブロックされる場合のために、Surfshark の難読化サーバー経由の OpenVPN TCP。サービス認証情報が必要です。",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "my.surfshark.com → VPN → 手動セットアップ を開きます。サインインして任意のプロトコルを選び、\n認証情報タブでサービスのユーザー名とパスワードをコピーしてください。\nこれらは Surfshark のメールアドレスとパスワードではありません。",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "ブラウザで my.surfshark.com のアカウントを開きます（そこでサインイン）。sharkwg 自体はサインインしません。",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "ブラウザで my.surfshark.com のアカウントを開きます（そこでサインイン）。SharkWG 自体はサインインしません。",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "任意。Surfshark の IKEv2 ルート証明書（.crt/.pem）を選択します。\nmy.surfshark.com → 手動セットアップ → IKEv2 からダウンロードできます。未指定の場合は、システム標準の\n認証局が試行され、通常はそれで動作します。",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "ローカルネットワーク上の他のデバイスは、このPCにアクセスできません。root ヘルパーが必要です。",
         "Password": "パスワード",
@@ -2412,9 +2412,9 @@ TRANSLATIONS = {
         "Recent servers": "最近のサーバー",
         "Reconnect now to apply the changes?": "変更を適用するために今すぐ再接続しますか？",
         "Refresh locations": "ロケーションを更新",
-        "Report a sharkwg bug ↗": "sharkwg の不具合を報告 ↗",
+        "Report a SharkWG bug ↗": "sharkwg の不具合を報告 ↗",
         "Reset": "リセット",
-        "Restart sharkwg now to change the language?": "言語を変更するために今すぐ sharkwg を再起動しますか？",
+        "Restart SharkWG now to change the language?": "言語を変更するために今すぐ SharkWG を再起動しますか？",
         "Rotate every": "ローテーション間隔",
         "Rotating IP": "ローテーションIP",
         "Round-trip time from your PC to the server (lower = snappier)": "お使いのPCからサーバーまでの往復時間（低い = 快適）",
@@ -2520,12 +2520,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "ISO 코드, 예: US, GB",
         "Install / update root helper": "루트 도우미 설치 / 업데이트",
         "Install IKEv2 support": "IKEv2 지원 설치",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "작은 루트 도우미를 설치합니다 (비밀번호를 한 번 묻습니다). 킬 스위치,\nLAN에서 숨김, 앱별 바이패스에 필요하며, 덕분에 sharkwg가 매번 비밀번호를 묻지 않아도 됩니다.\nsharkwg를 업데이트한 후 다시 실행하세요.",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "작은 루트 도우미를 설치합니다 (비밀번호를 한 번 묻습니다). 킬 스위치,\nLAN에서 숨김, 앱별 바이패스에 필요하며, 덕분에 sharkwg가 매번 비밀번호를 묻지 않아도 됩니다.\nsharkwg를 업데이트한 후 다시 실행하세요.",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "NetworkManager가 IKEv2 연결에 사용하는 시스템 구성 요소인 strongSwan을 설치합니다\n(비밀번호를 묻습니다). IKEv2 프로토콜을 사용할 때만 필요합니다.",
         "Invisible on LAN": "LAN에서 숨김",
         "Kill switch": "킬 스위치",
         "Language": "언어",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "앱 언어입니다. 변경하면 sharkwg가 다시 시작됩니다 (VPN은 연결된 상태로 유지).",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "앱 언어입니다. 변경하면 sharkwg가 다시 시작됩니다 (VPN은 연결된 상태로 유지).",
         "Launch app (Bypasser)": "앱 실행 (Bypasser)",
         "Launch at login (in the tray)": "로그인 시 실행 (트레이에서)",
         "Light": "라이트",
@@ -2548,7 +2548,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP 또는 NoBorders: 호텔, 직장, 공공 Wi-Fi처럼 네트워크가 VPN을 차단하거나 국가가 VPN을 필터링하는 경우.\nIKEv2: 네트워크를 옮겨 다니는 휴대폰용이며, 데스크톱에서는 이점이 거의 없습니다.",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "VPN을 차단하는 네트워크를 위해 Surfshark의 난독화 서버를 통한 OpenVPN TCP입니다. 서비스 자격 증명이 필요합니다.",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "my.surfshark.com → VPN → Manual setup을 엽니다. 로그인하고 아무 프로토콜이나 선택한 다음,\nCredentials 탭을 열어 서비스 사용자 이름과 비밀번호를 복사하세요.\n이것은 Surfshark 이메일과 비밀번호가 아닙니다.",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "브라우저에서 my.surfshark.com의 계정을 엽니다 (거기서 로그인). sharkwg 자체는 로그인하지 않습니다.",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "브라우저에서 my.surfshark.com의 계정을 엽니다 (거기서 로그인). SharkWG 자체는 로그인하지 않습니다.",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "선택 사항. my.surfshark.com → Manual setup → IKEv2에서 내려받을 수 있는\nSurfshark의 IKEv2 루트 인증서(.crt/.pem)를 선택하세요. 선택하지 않으면 시스템에\n내장된 인증 기관을 시도하며, 보통 문제없이 작동합니다.",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "로컬 네트워크의 다른 기기가 이 PC에 접근할 수 없습니다. 루트 도우미가 필요합니다.",
         "Password": "비밀번호",
@@ -2567,9 +2567,9 @@ TRANSLATIONS = {
         "Recent servers": "최근 서버",
         "Reconnect now to apply the changes?": "변경 사항을 적용하려면 지금 다시 연결할까요?",
         "Refresh locations": "위치 새로고침",
-        "Report a sharkwg bug ↗": "sharkwg 버그 신고 ↗",
+        "Report a SharkWG bug ↗": "sharkwg 버그 신고 ↗",
         "Reset": "초기화",
-        "Restart sharkwg now to change the language?": "언어를 바꾸려면 지금 sharkwg를 다시 시작할까요?",
+        "Restart SharkWG now to change the language?": "언어를 바꾸려면 지금 sharkwg를 다시 시작할까요?",
         "Rotate every": "교체 주기",
         "Rotating IP": "로테이팅 IP",
         "Round-trip time from your PC to the server (lower = snappier)": "내 PC에서 서버까지의 왕복 시간 (낮을수록 빠름)",
@@ -2675,12 +2675,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "Códigos ISO, ex.: US, GB",
         "Install / update root helper": "Instalar / atualizar auxiliar root",
         "Install IKEv2 support": "Instalar suporte a IKEv2",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Instala um pequeno auxiliar root (pede sua senha uma vez). Ele é necessário para o kill switch,\nInvisível na LAN e o bypass por app, para que o sharkwg não precise pedir sua senha toda vez.\nExecute novamente após atualizar o sharkwg.",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "Instala um pequeno auxiliar root (pede sua senha uma vez). Ele é necessário para o kill switch,\nInvisível na LAN e o bypass por app, para que o SharkWG não precise pedir sua senha toda vez.\nExecute novamente após atualizar o sharkwg.",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "Instala o strongSwan, o componente do sistema que o NetworkManager usa para conexões IKEv2\n(pede sua senha). Necessário apenas se você usa o protocolo IKEv2.",
         "Invisible on LAN": "Invisível na LAN",
         "Kill switch": "Kill switch",
         "Language": "Idioma",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "Idioma do app. Alterá-lo reinicia o sharkwg (a VPN continua conectada).",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "Idioma do app. Alterá-lo reinicia o SharkWG (a VPN continua conectada).",
         "Launch app (Bypasser)": "Abrir app (Bypasser)",
         "Launch at login (in the tray)": "Iniciar no login (na bandeja)",
         "Light": "Claro",
@@ -2703,7 +2703,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP ou NoBorders: uma rede bloqueia VPNs, como em hotel, trabalho ou Wi-Fi público, ou um país com filtragem de VPN.\nIKEv2: principalmente para celulares que mudam de rede; traz pouco benefício no desktop.",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "OpenVPN TCP pelos servidores ofuscados da Surfshark, para redes que bloqueiam VPNs. Requer credenciais de serviço.",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "Abre my.surfshark.com → VPN → Manual setup. Faça login, escolha qualquer protocolo\ne abra a aba Credentials para copiar seu usuário e senha de serviço.\nEles NÃO são o e-mail e a senha da sua conta Surfshark.",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "Abre sua conta em my.surfshark.com no navegador (faça login lá). O próprio sharkwg nunca faz login.",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "Abre sua conta em my.surfshark.com no navegador (faça login lá). O próprio SharkWG nunca faz login.",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "Opcional. Escolha o certificado raiz IKEv2 da Surfshark (.crt/.pem), disponível em\nmy.surfshark.com → Manual setup → IKEv2. Sem ele, são testadas as autoridades\ncertificadoras integradas do sistema, o que geralmente funciona.",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "Outros dispositivos da sua rede local não conseguem acessar este PC. Requer o auxiliar root.",
         "Password": "Senha",
@@ -2722,9 +2722,9 @@ TRANSLATIONS = {
         "Recent servers": "Servidores recentes",
         "Reconnect now to apply the changes?": "Reconectar agora para aplicar as alterações?",
         "Refresh locations": "Atualizar locais",
-        "Report a sharkwg bug ↗": "Relatar um bug do sharkwg ↗",
+        "Report a SharkWG bug ↗": "Relatar um bug do SharkWG ↗",
         "Reset": "Redefinir",
-        "Restart sharkwg now to change the language?": "Reiniciar o sharkwg agora para mudar o idioma?",
+        "Restart SharkWG now to change the language?": "Reiniciar o SharkWG agora para mudar o idioma?",
         "Rotate every": "Alternar a cada",
         "Rotating IP": "IP rotativo",
         "Round-trip time from your PC to the server (lower = snappier)": "Tempo de ida e volta do seu PC ao servidor (menor = mais ágil)",
@@ -2775,7 +2775,7 @@ TRANSLATIONS = {
         "one domain or IP per line": "um domínio ou IP por linha",
         "service password": "senha de serviço",
         "service username": "usuário de serviço",
-        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "O sharkwg é um app não oficial e não coleta dados. As políticas da Surfshark se aplicam à sua conta VPN.",
+        "sharkwg is an unofficial app and collects no data. Surfshark's policies apply to your VPN account.": "O SharkWG é um app não oficial e não coleta dados. As políticas da Surfshark se aplicam à sua conta VPN.",
         "trusted Wi-Fi names, one per line": "nomes de Wi-Fi confiáveis, um por linha",
         "✓ Credentials saved for {user}. You're all set: OpenVPN, IKEv2 and NoBorders will use them.": "✓ Credenciais salvas para {user}. Tudo pronto: OpenVPN, IKEv2 e NoBorders vão usá-las.",
         "＋ Add your dedicated IP…": "＋ Adicionar seu IP dedicado…",
@@ -2830,12 +2830,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "ISO 代码，例如 US、GB",
         "Install / update root helper": "安装 / 更新 root 辅助程序",
         "Install IKEv2 support": "安装 IKEv2 支持",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "安装一个小型 root 辅助程序（仅需输入一次密码）。终止开关、\nLAN 隐身和按应用 Bypass 需要它，这样 sharkwg 就不必每次都询问密码。\n更新 sharkwg 后请再次运行。",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "安装一个小型 root 辅助程序（仅需输入一次密码）。终止开关、\nLAN 隐身和按应用 Bypass 需要它，这样 SharkWG 就不必每次都询问密码。\n更新 SharkWG 后请再次运行。",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "安装 strongSwan，这是 NetworkManager 用于 IKEv2 连接的系统组件\n（需要输入密码）。仅在使用 IKEv2 协议时才需要。",
         "Invisible on LAN": "LAN 隐身",
         "Kill switch": "终止开关",
         "Language": "语言",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "应用语言。更改后 sharkwg 将重启（VPN 保持连接）。",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "应用语言。更改后 SharkWG 将重启（VPN 保持连接）。",
         "Launch app (Bypasser)": "启动应用（Bypasser）",
         "Launch at login (in the tray)": "登录时启动（托盘中）",
         "Light": "浅色",
@@ -2858,7 +2858,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP 或 NoBorders：网络封锁 VPN 时使用，例如酒店、工作场所、公共 Wi-Fi 或有 VPN 过滤的国家。\nIKEv2：主要适用于在网络间移动的手机，在桌面端收益不大。",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "通过 Surfshark 的混淆服务器使用 OpenVPN TCP，适用于封锁 VPN 的网络。需要服务凭据。",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "打开 my.surfshark.com → VPN → 手动设置。登录后选择任意协议，\n然后打开“凭据”标签页，复制您的服务用户名和密码。\n这些不是您的 Surfshark 邮箱和密码。",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "在浏览器中打开您在 my.surfshark.com 的账户（请在那里登录）。sharkwg 本身从不登录。",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "在浏览器中打开您在 my.surfshark.com 的账户（请在那里登录）。SharkWG 本身从不登录。",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "可选。选择 Surfshark 的 IKEv2 根证书（.crt/.pem），可从\nmy.surfshark.com → 手动设置 → IKEv2 下载。如不选择，将尝试系统内置的\n证书颁发机构，通常可以正常工作。",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "本地网络上的其他设备无法访问此电脑。需要 root 辅助程序。",
         "Password": "密码",
@@ -2877,9 +2877,9 @@ TRANSLATIONS = {
         "Recent servers": "最近的服务器",
         "Reconnect now to apply the changes?": "现在重新连接以应用更改吗？",
         "Refresh locations": "刷新位置",
-        "Report a sharkwg bug ↗": "报告 sharkwg 错误 ↗",
+        "Report a SharkWG bug ↗": "报告 SharkWG 错误 ↗",
         "Reset": "重置",
-        "Restart sharkwg now to change the language?": "现在重启 sharkwg 以更改语言吗？",
+        "Restart SharkWG now to change the language?": "现在重启 SharkWG 以更改语言吗？",
         "Rotate every": "轮换间隔",
         "Rotating IP": "轮换 IP",
         "Round-trip time from your PC to the server (lower = snappier)": "从您的电脑到服务器的往返时间（越低 = 越流畅）",
@@ -2985,12 +2985,12 @@ TRANSLATIONS = {
         "ISO codes, e.g. US, GB": "ISO 代碼，例如 US、GB",
         "Install / update root helper": "安裝 / 更新 root 輔助程式",
         "Install IKEv2 support": "安裝 IKEv2 支援",
-        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "安裝一個小型 root 輔助程式（僅需輸入一次密碼）。終止開關、\nLAN 隱形和各應用程式 Bypass 需要它，這樣 sharkwg 就不必每次都詢問密碼。\n更新 sharkwg 後請再次執行。",
+        "Installs a small root helper (asks for your password once). It's needed for the kill switch,\nInvisible on LAN and per-app bypass, so SharkWG doesn't have to ask for your password every time.\nRun it again after updating sharkwg.": "安裝一個小型 root 輔助程式（僅需輸入一次密碼）。終止開關、\nLAN 隱形和各應用程式 Bypass 需要它，這樣 SharkWG 就不必每次都詢問密碼。\n更新 SharkWG 後請再次執行。",
         "Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n(asks for your password). Only needed if you use the IKEv2 protocol.": "安裝 strongSwan，這是 NetworkManager 用於 IKEv2 連線的系統元件\n（需要輸入密碼）。僅在使用 IKEv2 通訊協定時才需要。",
         "Invisible on LAN": "LAN 隱形",
         "Kill switch": "終止開關",
         "Language": "語言",
-        "Language of the app. Changing it restarts sharkwg (the VPN stays connected).": "應用程式語言。變更後 sharkwg 將重新啟動（VPN 保持連線）。",
+        "Language of the app. Changing it restarts SharkWG (the VPN stays connected).": "應用程式語言。變更後 SharkWG 將重新啟動（VPN 保持連線）。",
         "Launch app (Bypasser)": "啟動應用程式（Bypasser）",
         "Launch at login (in the tray)": "登入時啟動（在系統匣中）",
         "Light": "淺色",
@@ -3013,7 +3013,7 @@ TRANSLATIONS = {
         "OpenVPN TCP or NoBorders: a network blocks VPNs, like hotel, work or public Wi-Fi, or a country with VPN filtering.\nIKEv2: mainly for phones moving between networks; it brings little benefit on a desktop.": "OpenVPN TCP 或 NoBorders：網路封鎖 VPN 時使用，例如飯店、公司或公共 Wi-Fi，或有 VPN 過濾的國家。\nIKEv2：主要適用於在網路間移動的手機，在桌面電腦上助益不大。",
         "OpenVPN TCP through Surfshark's obfuscated servers, for networks that block VPNs. Needs service credentials.": "透過 Surfshark 的混淆伺服器使用 OpenVPN TCP，適用於封鎖 VPN 的網路。需要服務憑證。",
         "Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\nthen open the Credentials tab to copy your service username and password.\nThese are NOT your Surfshark e-mail and password.": "開啟 my.surfshark.com → VPN → 手動設定。登入後選擇任一通訊協定，\n然後開啟「憑證」分頁，複製您的服務使用者名稱和密碼。\n這些不是您的 Surfshark 電子郵件和密碼。",
-        "Opens your account on my.surfshark.com in the browser (sign in there). sharkwg itself never signs in.": "在瀏覽器中開啟您在 my.surfshark.com 的帳戶（請在該處登入）。sharkwg 本身從不登入。",
+        "Opens your account on my.surfshark.com in the browser (sign in there). SharkWG itself never signs in.": "在瀏覽器中開啟您在 my.surfshark.com 的帳戶（請在該處登入）。SharkWG 本身從不登入。",
         "Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\nmy.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\ncertificate authorities are tried, which usually works.": "選用。選擇 Surfshark 的 IKEv2 根憑證（.crt/.pem），可從\nmy.surfshark.com → 手動設定 → IKEv2 下載。若未選擇，將嘗試系統內建的\n憑證授權單位，通常可以正常運作。",
         "Other devices on your local network can't reach this PC. Needs the root helper.": "區域網路上的其他裝置無法存取此電腦。需要 root 輔助程式。",
         "Password": "密碼",
@@ -3032,9 +3032,9 @@ TRANSLATIONS = {
         "Recent servers": "最近的伺服器",
         "Reconnect now to apply the changes?": "現在重新連線以套用變更嗎？",
         "Refresh locations": "重新整理位置",
-        "Report a sharkwg bug ↗": "回報 sharkwg 錯誤 ↗",
+        "Report a SharkWG bug ↗": "回報 SharkWG 錯誤 ↗",
         "Reset": "重設",
-        "Restart sharkwg now to change the language?": "現在重新啟動 sharkwg 以變更語言嗎？",
+        "Restart SharkWG now to change the language?": "現在重新啟動 SharkWG 以變更語言嗎？",
         "Rotate every": "輪換間隔",
         "Rotating IP": "輪換 IP",
         "Round-trip time from your PC to the server (lower = snappier)": "從您的電腦到伺服器的往返時間（越低 = 越流暢）",

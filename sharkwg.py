@@ -330,7 +330,7 @@ def cli(argv):
 
 # ---------------------------------------------------------------- GUI
 def single_instance(app, edition):
-    """One sharkwg window at a time (lite OR plus). A second launch of the same edition raises the
+    """One SharkWG window at a time (lite OR plus). A second launch of the same edition raises the
     running window; launching the other edition is refused. Returns the server, or None if we must exit."""
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QMessageBox
