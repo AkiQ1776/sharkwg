@@ -50,7 +50,7 @@ SURF_DNS = ["162.252.172.57", "149.154.159.92"]
 CLEAN_DNS = ["194.242.2.3#adblock.dns.mullvad.net"]   # Mullvad ad/tracker-blocking DNS, over TLS
 # (Surfshark intercepts plain port-53 DNS inside the tunnel, so blocking DNS only works encrypted.)
 LAND_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson"
-ACCENT = "#02bd88"
+ACCENT = "#02bd88"                # default; user-selectable (settings "accent")
 PROTOCOLS = {"wireguard": "WireGuard", "openvpn-udp": "OpenVPN (UDP)",
              "openvpn-tcp": "OpenVPN (TCP)", "ikev2": "IKEv2"}
 ACCOUNT_LINKS = {"Alert (breach alerts)": "https://my.surfshark.com/",
@@ -76,7 +76,7 @@ DEFAULT_SETTINGS = {
     "bypass_sites": [], "bypass_apps": [],
     "autoconnect_startup": False, "launch_at_login": False,
     "untrusted_wifi": False, "trusted_ssids": [],
-    "exclude_countries": [], "icmp_bypass": True, "notifications": True,
+    "exclude_countries": [], "icmp_bypass": True, "notifications": True, "accent": "#02bd88",
     "shortcuts": [],               # "Name = command or URL", shown after connecting
 }
 
@@ -98,6 +98,10 @@ def _json(path, default):
 def _write_private(path, text):
     path = Path(path)
     path.touch(mode=0o600); path.chmod(0o600); path.write_text(text)
+
+
+def _accent(v):
+    return v if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None
 
 
 def settings():
@@ -789,6 +793,8 @@ def serve_instance(srv, edition, win):
 
 
 def gui(minimized=False):
+    global ACCENT
+    ACCENT = _accent(settings().get("accent")) or ACCENT
     from PySide6.QtCore import Qt, QObject, Signal, QTimer, QSize
     from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor, QAction, QFont, QDesktopServices
     from PySide6.QtCore import QUrl
@@ -810,7 +816,8 @@ def gui(minimized=False):
         p.drawText(pm.rect(), Qt.AlignCenter, "S"); p.end()
         return QIcon(pm)
 
-    CSS = f"""
+    def make_css():
+        return f"""
     QWidget {{ background:#14161a; color:#e6e6e6; font-size:13px; }}
     QPushButton#power {{ border-radius:85px; font-size:64px; color:white; }}
     QPushButton#loc {{ background:#1f2228; border:1px solid #2c3038; border-radius:10px; padding:12px; }}
@@ -833,6 +840,7 @@ def gui(minimized=False):
     QMenu {{ background:#1f2228; border:1px solid #2c3038; }}
     QMenu::item:selected {{ background:#22352f; }}
     """
+    CSS = make_css()
 
     def sub(text=""):
         l = QLabel(text, objectName="sub"); l.setWordWrap(True); return l
@@ -966,9 +974,16 @@ def gui(minimized=False):
             return find(self.locs, last) if last != "smart" else None
 
         # ---- home
+        def title_html(self):
+            return f"<b>shark</b>wg <span style='color:{ACCENT}'>plus</span>"
+
+        def show_accent(self):
+            self.accent_edit.setText(ACCENT)
+            self.accent_btn.setStyleSheet(f"background:{ACCENT}; border-radius:6px; min-width:36px; min-height:22px;")
+
         def build_home(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(24, 14, 24, 20)
-            top = QHBoxLayout(); t = QLabel("<b>shark</b>wg <span style='color:#02bd88'>plus</span>")
+            top = QHBoxLayout(); t = self.title_lbl = QLabel(self.title_html())
             t.setStyleSheet("font-size:16px")
             gear = QPushButton("⚙", objectName="flat"); gear.setToolTip("Settings")
             gear.clicked.connect(lambda: (self.load_settings_page(), self.stack.setCurrentIndex(2)))
@@ -1312,6 +1327,19 @@ def gui(minimized=False):
             chk("icmp_bypass", "Ping outside the VPN", f, "Accurate per-location ping; pings sent while connected reveal your real IP to the pinged server.")
             chk("notifications", "Desktop notifications", f)
 
+            f = box("Appearance", "Accent color for buttons, highlights, the map and the tray icon. Applies instantly.")
+            row = QHBoxLayout()
+            self.accent_btn = QPushButton(); self.accent_btn.setToolTip("Open the color picker (RGB, HSV or hex)")
+            self.accent_btn.clicked.connect(self.pick_accent)
+            self.accent_edit = QLineEdit(maxLength=7, placeholderText="#02bd88"); self.accent_edit.setFixedWidth(90)
+            self.accent_edit.setToolTip("Type a hex color, e.g. #02bd88, and press Enter")
+            self.accent_edit.returnPressed.connect(lambda: self.set_accent(self.accent_edit.text().strip()) if _accent(
+                self.accent_edit.text().strip()) else self.show_accent())
+            rb = QPushButton("Reset", objectName="chip"); rb.setToolTip("Back to the default green (#02bd88)")
+            rb.clicked.connect(lambda: self.set_accent("#02bd88"))
+            for x in (self.accent_btn, self.accent_edit, rb): row.addWidget(x)
+            row.addStretch(); f.addRow("Accent", row); self.show_accent()
+
             f = box("Service credentials", "For OpenVPN, IKEv2 and NoBorders. Find them at my.surfshark.com → Manual setup → Credentials. Stored only on this PC (mode 600).")
             self.cu = QLineEdit(placeholderText="service username"); self.cp = QLineEdit(placeholderText="service password")
             self.cp.setEchoMode(QLineEdit.Password)
@@ -1507,6 +1535,32 @@ def gui(minimized=False):
                     a.setCheckable(True); a.setChecked(True)
             if self.recent_menu.isEmpty():
                 self.recent_menu.addAction("No recent servers yet").setEnabled(False)
+
+        def set_accent(self, color):
+            """Re-colour everything: stylesheet, window/tray icon, power button, lists, map."""
+            global ACCENT
+            c = QColor(color)
+            if not c.isValid(): return False
+            ACCENT = c.name()
+            st = settings(); st["accent"] = ACCENT; save_settings(st)
+            self.setStyleSheet(make_css()); self.setWindowIcon(dot_icon(ACCENT))
+            for a in ("_tray_sig", "_power_color", "_home_sig", "_dip_sig"): setattr(self, a, None)
+            if self.connected: self.status.setStyleSheet(f"color:{ACCENT}")
+            if hasattr(self, "title_lbl"): self.title_lbl.setText(self.title_html())
+            if hasattr(self, "cred_lbl") and self.cred_lbl.styleSheet() != "color:#9aa0a6":
+                self.cred_lbl.setStyleSheet(f"color:{ACCENT}")
+            if hasattr(self, "accent_edit"): self.show_accent()
+            self.update_tray(); self.refresh_home(); self.fill_tree()
+            if hasattr(self, "redraw_maps"): self.redraw_maps()
+            return True
+
+        def pick_accent(self):
+            from PySide6.QtWidgets import QColorDialog
+            old = ACCENT
+            d = QColorDialog(QColor(ACCENT), self); d.setWindowTitle("Accent color")
+            d.setOption(QColorDialog.DontUseNativeDialog)          # has RGB, HSV and HTML (hex) fields
+            d.currentColorChanged.connect(lambda c: self.set_accent(c.name()))   # live preview
+            if not d.exec(): self.set_accent(old)
 
         def closeEvent(self, e):
             e.ignore(); self.hide()

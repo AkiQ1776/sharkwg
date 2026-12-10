@@ -15,7 +15,7 @@ CLI:  sharkwg                 open GUI
       sharkwg ping            ping every location, fastest first
       sharkwg speed           speed test through the current route
 """
-import json, math, os, socket, subprocess, sys, threading, time, urllib.request
+import json, math, os, re, socket, subprocess, sys, threading, time, urllib.request
 from pathlib import Path
 
 APP = "sharkwg"
@@ -34,7 +34,7 @@ API = "https://api.surfshark.com/v4/server/clusters/"
 IPAPI = "https://surfshark.com/api/v1/server/user"
 ADDRESS = "10.14.0.2/16"
 DNS = "162.252.172.57, 149.154.159.92"
-ACCENT = "#02bd88"
+ACCENT = "#02bd88"                # default; user-selectable (settings "accent")
 
 for d in (CFG, CACHE, CUSTOM, DEDICATED, CACHE / "flags"):
     d.mkdir(parents=True, exist_ok=True)
@@ -62,6 +62,10 @@ DEFAULT_SETTINGS = {
     "exclude_countries": [],   # ISO codes Smart location must skip, e.g. ["US"]
     "icmp_bypass": True,       # send ping (ICMP) outside the tunnel so per-location ping is accurate
 }
+
+
+def _accent(v):
+    return v if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None
 
 
 def settings():
@@ -358,6 +362,8 @@ def serve_instance(srv, edition, win):
 
 
 def gui():
+    global ACCENT
+    ACCENT = _accent(settings().get("accent")) or ACCENT
     from PySide6.QtCore import Qt, QObject, Signal, QTimer, QSize
     from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor, QAction, QFont
     from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
@@ -375,7 +381,8 @@ def gui():
         p.drawText(pm.rect(), Qt.AlignCenter, "S"); p.end()
         return QIcon(pm)
 
-    CSS = f"""
+    def make_css():
+        return f"""
     QWidget {{ background:#14161a; color:#e6e6e6; font-size:13px; }}
     QPushButton#power {{ border-radius:85px; font-size:64px; color:white; }}
     QPushButton#loc {{ background:#1f2228; border:1px solid #2c3038; border-radius:10px;
@@ -393,6 +400,7 @@ def gui():
     QMenu {{ background:#1f2228; border:1px solid #2c3038; }}
     QMenu::item:selected {{ background:#22352f; }}
     """
+    CSS = make_css()
 
     class Win(QWidget):
         def __init__(self):
@@ -439,6 +447,7 @@ def gui():
             menu_btn = QPushButton("⋮", objectName="flat"); m = QMenu(self)
             m.addAction("Refresh locations", lambda: self.bg("refresh", lambda: fetch_locations(refresh=True)))
             m.addAction("Add dedicated IP…", self.add_dedicated)
+            m.addAction("Accent color…", self.pick_accent)
             m.addAction("Open configs folder", lambda: open_path(CUSTOM))
             m.addAction("Edit settings", lambda: (settings(), open_path(SETTINGS)))
             m.addAction("Quit", self.quit); menu_btn.setMenu(m)
@@ -698,6 +707,32 @@ def gui():
                     a.setCheckable(True); a.setChecked(True)
             if self.recent_menu.isEmpty():
                 self.recent_menu.addAction("No recent servers yet").setEnabled(False)
+
+        def set_accent(self, color):
+            """Re-colour everything: stylesheet, window/tray icon, power button, lists, map."""
+            global ACCENT
+            c = QColor(color)
+            if not c.isValid(): return False
+            ACCENT = c.name()
+            st = settings(); st["accent"] = ACCENT; SETTINGS.write_text(json.dumps(st, indent=1))
+            self.setStyleSheet(make_css()); self.setWindowIcon(dot_icon(ACCENT))
+            for a in ("_tray_sig", "_power_color", "_home_sig", "_dip_sig"): setattr(self, a, None)
+            if self.connected: self.status.setStyleSheet(f"color:{ACCENT}")
+            if hasattr(self, "title_lbl"): self.title_lbl.setText(self.title_html())
+            if hasattr(self, "cred_lbl") and self.cred_lbl.styleSheet() != "color:#9aa0a6":
+                self.cred_lbl.setStyleSheet(f"color:{ACCENT}")
+            if hasattr(self, "accent_edit"): self.show_accent()
+            self.update_tray(); self.refresh_home(); self.fill_tree()
+            if hasattr(self, "redraw_maps"): self.redraw_maps()
+            return True
+
+        def pick_accent(self):
+            from PySide6.QtWidgets import QColorDialog
+            old = ACCENT
+            d = QColorDialog(QColor(ACCENT), self); d.setWindowTitle("Accent color")
+            d.setOption(QColorDialog.DontUseNativeDialog)          # has RGB, HSV and HTML (hex) fields
+            d.currentColorChanged.connect(lambda c: self.set_accent(c.name()))   # live preview
+            if not d.exec(): self.set_accent(old)
 
         def closeEvent(self, e):
             e.ignore(); self.hide()
