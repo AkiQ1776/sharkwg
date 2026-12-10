@@ -66,12 +66,34 @@ sharkwg speed           speed test through the current route
 
 | key | default | meaning |
 |---|---|---|
-| `exclude_countries` | `[]` | ISO country codes Smart location never picks, e.g. `["BR"]` |
+| `exclude_countries` | `[]` | ISO country codes Smart location never picks, e.g. `["US"]` |
 | `icmp_bypass` | `true` | Sends ping (ICMP) outside the tunnel so the Ping column shows real latency from your PC. Pings sent while connected reveal your real IP to the pinged host. Set it to `false` to keep everything in the tunnel; pings will then include the current server's latency. Applied on the next connect. |
 
 ## How it works
 
 `sharkwg` fetches `api.surfshark.com/v4/server/clusters/{generic,static}` for server hostnames, public keys and load. It then writes a WireGuard config with your key, imports it into NetworkManager as the connection `sharkwg` and brings it up. The config file only exists for the moment of import, in `$XDG_RUNTIME_DIR`, readable only by you. Your key never leaves your machine except as part of the WireGuard handshake.
+
+## sharkwg plus
+
+The `plus/` folder is the full edition: WireGuard, OpenVPN (UDP/TCP), IKEv2, MultiHop, NoBorders, kill switch, CleanWeb (encrypted ad-blocking DNS), Bypasser (split tunneling by website/IP or by app, normal or reverse), IP rotation, pause, auto-connect (startup, untrusted Wi-Fi, after a drop), a world map on the home page, shortcuts and an IP/DNS leak check.
+
+```sh
+cd plus && ./install.sh        # installs ~/.local/bin/sharkwg-plus; the root helper (kill switch, per-app bypass) is installed from Settings
+```
+
+OpenVPN, IKEv2 and NoBorders need the *service credentials* from Surfshark's manual setup page (Desktop or mobile → Credentials), entered in Settings → Service credentials. Reverse per-app split tunneling is **experimental** (website/IP reverse mode works).
+
+## Windows (beta, untested)
+
+Download `sharkwg-lite-windows-beta.exe` or `sharkwg-plus-windows-beta.exe` from the [releases](https://github.com/AkiQ1776/sharkwg/releases). They ask for administrator rights.
+
+- Needs **[WireGuard for Windows](https://www.wireguard.com/install/)**; OpenVPN in plus needs **[OpenVPN Community](https://openvpn.net/community-downloads/)**. IKEv2 uses Windows' built-in client.
+- Kill switch is WireGuard's own "block untunneled traffic", so it can't be combined with website bypass or Allow LAN.
+- Bypasser supports websites/IPs only (per-app split tunneling needs a kernel driver).
+- CleanWeb uses Mullvad's ad-blocking DNS over HTTPS (Windows 11).
+- Settings live in `%APPDATA%\sharkwg` / `%APPDATA%\sharkwg-plus`.
+
+These builds are made on GitHub Actions and have not been tested on a real Windows machine yet. Bug reports welcome.
 
 ## License
 

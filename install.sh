@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Install sharkwg for the current user (~/.local). Use --uninstall to remove it.
 set -e
 SHARE="$HOME/.local/share/sharkwg"; BIN="$HOME/.local/bin/sharkwg"

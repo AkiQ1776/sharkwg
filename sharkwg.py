@@ -4,6 +4,8 @@
 
 Not affiliated with or endorsed by Surfshark.
 
+Linux: NetworkManager. Windows: WireGuard for Windows (sharkwg_win.py).
+
 CLI:  sharkwg                 open GUI
       sharkwg up [query]      connect (query = city/country/code; default: smart)
       sharkwg down            disconnect
@@ -19,6 +21,9 @@ APP = "sharkwg"
 IFACE = "sharkwg"
 CFG = Path.home() / ".config" / APP
 CACHE = Path.home() / ".cache" / APP
+if os.name == "nt":                     # Windows: %APPDATA% / %LOCALAPPDATA%
+    CFG = Path(os.environ["APPDATA"]) / APP
+    CACHE = Path(os.environ["LOCALAPPDATA"]) / APP
 KEYFILE = CFG / "private.key"
 STATE = CFG / "state.json"
 CUSTOM = CFG / "configs"          # drop dedicated-IP .conf files here
@@ -52,7 +57,7 @@ def save_state(s):
 
 
 DEFAULT_SETTINGS = {
-    "exclude_countries": [],   # ISO codes Smart location must skip, e.g. ["BR"]
+    "exclude_countries": [],   # ISO codes Smart location must skip, e.g. ["US"]
     "icmp_bypass": True,       # send ping (ICMP) outside the tunnel so per-location ping is accurate
 }
 
@@ -145,6 +150,10 @@ def nm(*args, check=True):
     if check and r.returncode:
         raise RuntimeError((r.stderr or r.stdout).strip())
     return r.stdout
+
+
+def open_path(p):
+    subprocess.Popen(["xdg-open", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def official_app_up():
@@ -361,8 +370,8 @@ def gui():
             top = QHBoxLayout(); t = QLabel("<b>shark</b>wg"); t.setStyleSheet("font-size:16px")
             menu_btn = QPushButton("⋮", objectName="flat"); m = QMenu(self)
             m.addAction("Refresh locations", lambda: self.bg("refresh", lambda: fetch_locations(refresh=True)))
-            m.addAction("Open configs folder", lambda: subprocess.Popen(["xdg-open", str(CUSTOM)]))
-            m.addAction("Edit settings", lambda: (settings(), subprocess.Popen(["xdg-open", str(SETTINGS)])))
+            m.addAction("Open configs folder", lambda: open_path(CUSTOM))
+            m.addAction("Edit settings", lambda: (settings(), open_path(SETTINGS)))
             m.addAction("Quit", self.quit); menu_btn.setMenu(m)
             top.addWidget(t); top.addStretch(); top.addWidget(menu_btn); v.addLayout(top)
             v.addSpacing(30)
@@ -617,6 +626,10 @@ def gui():
     app.setQuitOnLastWindowClosed(False)
     w = Win(); w.show(); sys.exit(app.exec())
 
+
+if os.name == "nt":
+    import sharkwg_win
+    sharkwg_win.patch(globals(), "lite")
 
 if __name__ == "__main__":
     cli(sys.argv[1:]) if len(sys.argv) > 1 else gui()

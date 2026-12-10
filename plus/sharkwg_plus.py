@@ -4,6 +4,8 @@
 
 Not affiliated with or endorsed by Surfshark.
 
+Linux: NetworkManager + Qt. Windows: WireGuard for Windows / OpenVPN / built-in IKEv2 (sharkwg_win.py).
+
 CLI:  sharkwg-plus                  open the GUI (--minimized to start in the tray)
       sharkwg-plus up [query]       connect (city/country/code; default: last or smart)
       sharkwg-plus down             disconnect
@@ -21,6 +23,9 @@ APP = "sharkwg-plus"
 CFG = Path.home() / ".config" / APP
 CACHE = Path.home() / ".cache" / APP
 DATA = Path.home() / ".local" / "share" / APP
+if os.name == "nt":                     # Windows: %APPDATA% / %LOCALAPPDATA%
+    CFG = Path(os.environ["APPDATA"]) / APP
+    CACHE = DATA = Path(os.environ["LOCALAPPDATA"]) / APP
 KEYFILE = CFG / "private.key"
 CREDS = CFG / "service.json"        # OpenVPN / IKEv2 service credentials
 IKE_CA = CFG / "ikev2-ca.pem"
@@ -112,6 +117,17 @@ def load_state():
 
 def save_state(s):
     STATE.write_text(json.dumps(s, indent=1))
+
+
+TRAY = [None]                     # tray icon (Windows notifications)
+
+
+def IKEV2_READY():
+    return Path("/usr/lib/NetworkManager/VPN/nm-strongswan-service.name").exists()
+
+
+def open_path(p):
+    subprocess.Popen(["xdg-open", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def creds():
@@ -510,7 +526,7 @@ def connect(loc, avoid_ip=None):
     if proto != "wireguard" and not creds()[0]:
         raise RuntimeError(("NoBorders" if st["noborders"] else PROTOCOLS[proto]) +
                            " needs your service credentials: Settings → Service credentials.")
-    if proto == "ikev2" and not Path("/usr/lib/NetworkManager/VPN/nm-strongswan-service.name").exists():
+    if proto == "ikev2" and not IKEV2_READY():
         raise RuntimeError("IKEv2 support isn't installed: Settings → Install IKEv2 support.")
     prev = session()
     if prev:
@@ -893,11 +909,12 @@ def gui(minimized=False):
             menu_btn = QPushButton("⋮", objectName="flat"); m = QMenu(self)
             m.addAction("Refresh locations", lambda: self.bg("refresh", lambda: fetch_locations(refresh=True)))
             self.bypass_menu = m.addMenu("Launch app (Bypasser)")
+            self.bypass_menu.menuAction().setVisible(os.name != "nt")
             acc = m.addMenu("Surfshark account features")
             for name, url in ACCOUNT_LINKS.items():
                 acc.addAction(name, lambda u=url: QDesktopServices.openUrl(QUrl(u)))
             m.addAction("Check IP / DNS leaks", lambda: self.bg("leak", leak_check))
-            m.addAction("Open configs folder", lambda: subprocess.Popen(["xdg-open", str(CUSTOM)]))
+            m.addAction("Open configs folder", lambda: open_path(CUSTOM))
             m.addAction("Quit", self.quit); menu_btn.setMenu(m)
             top.addWidget(t); top.addStretch()
             mapb = QPushButton("🗺", objectName="flat"); mapb.setToolTip("Map")
@@ -1138,7 +1155,7 @@ def gui(minimized=False):
             self.w["custom_dns"] = QLineEdit(placeholderText="e.g. 1.1.1.1, 9.9.9.9 (empty = Surfshark DNS)")
             f.addRow("Custom DNS", self.w["custom_dns"])
 
-            f = box("Bypasser", "WireGuard only.")
+            f = box("Bypasser", "WireGuard only." + (" Windows: websites/IPs only (per-app needs a driver)." if os.name == "nt" else ""))
             self.w["bypass_mode"] = QComboBox()
             self.w["bypass_mode"].addItem("Bypass: listed sites/apps skip the VPN", "bypass")
             self.w["bypass_mode"].addItem("Route via VPN: only listed sites/apps use the VPN", "only")
@@ -1146,8 +1163,9 @@ def gui(minimized=False):
             self.w["bypass_sites"] = QPlainTextEdit(placeholderText="one domain or IP per line"); self.w["bypass_sites"].setFixedHeight(80)
             f.addRow("Websites / IPs", self.w["bypass_sites"])
             self.w["bypass_apps"] = QPlainTextEdit(placeholderText="one command per line, e.g. steam"); self.w["bypass_apps"].setFixedHeight(80)
-            f.addRow("Apps", self.w["bypass_apps"])
-            f.addRow(sub("Start listed apps from ⋮ → Launch app (or `sharkwg-plus bypass <cmd>`); apps already running aren't affected. "
+            if os.name != "nt": f.addRow("Apps (reverse mode: experimental)", self.w["bypass_apps"])
+            else: self.w["bypass_apps"].hide()
+            if os.name != "nt": f.addRow(sub("Start listed apps from ⋮ → Launch app (or `sharkwg-plus bypass <cmd>`); apps already running aren't affected. "
                          "In Route via VPN mode, DNS lookups still use your normal DNS and the kill switch only guards the listed apps."))
 
             f = box("Auto-connect")
@@ -1164,7 +1182,7 @@ def gui(minimized=False):
             self.w["shortcuts"].setFixedHeight(70); f.addRow(self.w["shortcuts"])
 
             f = box("Locations")
-            self.w["exclude_countries"] = QLineEdit(placeholderText="ISO codes, e.g. BR, AR")
+            self.w["exclude_countries"] = QLineEdit(placeholderText="ISO codes, e.g. US, GB")
             f.addRow("Smart location skips", self.w["exclude_countries"])
             chk("icmp_bypass", "Ping outside the VPN", f, "Accurate per-location ping; pings sent while connected reveal your real IP to the pinged server.")
             chk("notifications", "Desktop notifications", f)
@@ -1176,6 +1194,10 @@ def gui(minimized=False):
             self.ca_lbl = sub(); f.addRow(self.ca_lbl)
             cab = QPushButton("Choose IKEv2 certificate…", objectName="chip"); cab.clicked.connect(self.pick_ca); f.addRow(cab)
 
+            if os.name == "nt":
+                f = box("System", "Needs WireGuard for Windows (wireguard.com/install); OpenVPN needs OpenVPN Community. "
+                                  "Kill switch = WireGuard's 'block untunneled traffic'; it can't combine with website bypass or Allow LAN.")
+                self.helper_lbl = sub(); v.addStretch(); self.stack.addWidget(outer); return
             f = box("System")
             self.helper_lbl = sub(); f.addRow(self.helper_lbl)
             hb = QPushButton("Install / update root helper", objectName="chip"); hb.clicked.connect(self.install_helper); f.addRow(hb)
@@ -1202,6 +1224,7 @@ def gui(minimized=False):
             u, _ = creds(); self.cu.setText(u or ""); self.cp.clear()
             self.cp.setPlaceholderText("saved (type to change)" if u else "service password")
             self.ca_lbl.setText(f"IKEv2 certificate: {'set' if IKE_CA.exists() else 'not set (system CAs will be tried)'}")
+            if os.name == "nt": return
             self.helper_lbl.setText("Root helper: " + ("installed" if helper_installed() else
                                     "not installed (needed for kill switch, Invisible on LAN, app bypass)"))
 
@@ -1245,10 +1268,13 @@ def gui(minimized=False):
             if ssid not in cur: self.w["trusted_ssids"].setPlainText("\n".join(cur + [ssid]))
 
         def install_helper(self):
+            import shutil, tempfile
             src = Path(__file__).resolve().parent
             h, p = src / "sharkwg-helper", src / "io.github.sharkwg.helper.policy"
             if not h.exists() or not p.exists():
                 QMessageBox.warning(self, "sharkwg", f"Helper files not found next to {Path(__file__).name}."); return
+            tmp = Path(tempfile.mkdtemp(prefix="sharkwg-"))      # root can't read an AppImage's FUSE mount
+            h, p = Path(shutil.copy(h, tmp)), Path(shutil.copy(p, tmp))
             script = (f"install -Dm755 -o root -g root '{h}' {HELPER} && "
                       f"install -Dm644 -o root -g root '{p}' /usr/share/polkit-1/actions/io.github.sharkwg.helper.policy")
             self.bg("msg", lambda: (subprocess.run(["pkexec", "sh", "-c", script], check=True), "Root helper installed.")[1])
@@ -1304,7 +1330,7 @@ def gui(minimized=False):
 
         # ---- tray
         def build_tray(self):
-            self.tray = QSystemTrayIcon(dot_icon("#3a3f47"), self)
+            self.tray = QSystemTrayIcon(dot_icon("#3a3f47"), self); TRAY[0] = self.tray
             m = QMenu(); self.tray_toggle = QAction("Connect", self, triggered=self.toggle)
             m.addAction(self.tray_toggle)
             pm = m.addMenu("Pause")
@@ -1455,6 +1481,10 @@ def gui(minimized=False):
     if not minimized: w.show()
     sys.exit(app.exec())
 
+
+if os.name == "nt":
+    import sharkwg_win
+    sharkwg_win.patch(globals(), "plus")
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--minimized"]

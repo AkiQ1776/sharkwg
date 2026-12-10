@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Push a tag like v1.0.0 -> builds Linux tarballs + Windows .exe files and publishes a GitHub release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { name: sharkwg-lite, src: sharkwg.py }
+          - { name: sharkwg-plus, src: plus/sharkwg_plus.py }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller PySide6-Essentials
+      - name: Build
+        run: >
+          pyinstaller --onefile --windowed --uac-admin --noconfirm
+          --name ${{ matrix.name }}-windows-beta --paths . --hidden-import sharkwg_win
+          ${{ matrix.src }}
+      - name: Smoke test (imports + Windows backend patch)
+        shell: python
+        run: |
+          import os, sys, runpy
+          sys.path.insert(0, ".")
+          os.environ["SHARKWG_TEST"] = "1"
+          src = "${{ matrix.src }}"
+          g = runpy.run_path(src, run_name="not_main")
+          assert g["is_up"].__module__ == "sharkwg_win", "Windows backend not active"
+          print("ok:", src, "is_up() ->", g["is_up"]())
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}-win", path: "dist/*.exe" }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package
+        run: |
+          V="${GITHUB_REF_NAME}"; mkdir -p out
+          mkdir -p sharkwg-lite-$V && cp sharkwg.py install.sh README.md LICENSE sharkwg-lite-$V/
+          tar czf out/sharkwg-lite-$V-linux.tar.gz sharkwg-lite-$V
+          mkdir -p sharkwg-plus-$V && cp plus/* LICENSE sharkwg-plus-$V/
+          tar czf out/sharkwg-plus-$V-linux.tar.gz sharkwg-plus-$V
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: out/* }
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: cd dist && sha256sum * > SHA256SUMS
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
