@@ -852,6 +852,8 @@ def gui(minimized=False):
             self.bg("flags", self.load_flags)
             self.connected = is_up(); self.user_down = not self.connected
             self.poll(); QTimer.singleShot(300, self.redraw_maps)
+            if time.time() - cached_pings()["t"] > 600:     # so map hovers show fresh pings
+                QTimer.singleShot(2000, self.run_ping)
             st = settings()
             if st["autoconnect_startup"] and not self.connected and not official_app_up() and not os.environ.get("SHARKWG_TEST"):
                 QTimer.singleShot(1500, self.toggle)
