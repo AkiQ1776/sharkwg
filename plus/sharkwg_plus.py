@@ -177,7 +177,7 @@ def creds():
 
 def notify(title, body):
     if settings()["notifications"]:
-        subprocess.Popen(["notify-send", "-a", "sharkwg", "-i", "network-vpn", title, body],
+        subprocess.Popen(["notify-send", "-a", "SharkWG Plus", "-i", "network-vpn", title, body],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -740,7 +740,7 @@ def set_autostart(on):
     if on:
         f.parent.mkdir(parents=True, exist_ok=True)
         exe = Path.home() / ".local" / "bin" / APP
-        f.write_text(f"[Desktop Entry]\nType=Application\nName=sharkwg plus\nExec={exe} --minimized\n"
+        f.write_text(f"[Desktop Entry]\nType=Application\nName=SharkWG Plus\nExec={exe} --minimized\n"
                      "Icon=network-vpn\nX-GNOME-Autostart-enabled=true\n")
     else:
         f.unlink(missing_ok=True)
@@ -809,8 +809,8 @@ def single_instance(app, edition):
         other = bytes(s.readAll()).decode().strip()
         s.disconnectFromServer()
         if other and other != edition:
-            QMessageBox.warning(None, "sharkwg", f"sharkwg {other} is already running.\n"
-                                f"Quit it from its tray icon before opening sharkwg {edition}.")
+            QMessageBox.warning(None, "SharkWG Plus", f"SharkWG {other.title()} is already running.\n"
+                                f"Quit it from its tray icon before opening SharkWG {edition.title()}.")
         return None
     QLocalServer.removeServer(name)                     # stale socket from a crash
     srv = QLocalServer(app); srv.listen(name)
@@ -992,14 +992,14 @@ def gui(minimized=False):
                 lid = it.data(0) if it else None
                 if lid:
                     l = find(self.owner.locs, lid)
-                    if l and QMessageBox.question(self, "sharkwg", f"Connect to {label(l)}?") == QMessageBox.Yes:
+                    if l and QMessageBox.question(self, "SharkWG Plus", f"Connect to {label(l)}?") == QMessageBox.Yes:
                         self.owner.stack.setCurrentIndex(0); self.owner.go(l)
             self.press = None
 
     class Win(QWidget):
         def __init__(self):
             super().__init__()
-            self.setWindowTitle("sharkwg plus"); self.setMinimumSize(420, 700); self.resize(560, 900)
+            self.setWindowTitle("SharkWG Plus"); self.setMinimumSize(420, 700); self.resize(560, 900)
             resolve_pal(); self.setStyleSheet(make_css()); self.setWindowIcon(dot_icon(ACCENT))
             self.bus = Bus(); self.bus.done.connect(self.on_done)
             self.state = load_state(); self.locs = fetch_locations(); self.busy = False
@@ -1050,7 +1050,7 @@ def gui(minimized=False):
 
         # ---- home
         def title_html(self):
-            return f"<b>shark</b>wg <span style='color:{ACCENT}'>plus</span>"
+            return f"<b>Shark</b>WG <span style='color:{ACCENT}'>Plus</span>"
 
         def show_accent(self):
             self.accent_edit.setText(ACCENT)
@@ -1307,7 +1307,7 @@ def gui(minimized=False):
             if not p: return
             t = Path(p).read_text(errors="replace")
             if not all(k in t for k in ("[Interface]", "PrivateKey", "[Peer]", "Endpoint")):
-                QMessageBox.warning(self, "sharkwg", tr("That file isn't a WireGuard config.")); return
+                QMessageBox.warning(self, "SharkWG Plus", tr("That file isn't a WireGuard config.")); return
             import re
             dst = DEDICATED / (re.sub(r"[^\w.-]", "_", Path(p).stem)[:40] + ".conf")
             dst.write_text(t); os.chmod(dst, 0o600)
@@ -1519,7 +1519,7 @@ def gui(minimized=False):
             needs = [n for k, n in (("killswitch", "Kill switch"), ("invisible_lan", "Invisible on LAN")) if st[k]]
             if st["bypass_apps"]: needs.append("app bypass")
             if needs and not helper_installed():
-                QMessageBox.information(self, "sharkwg", f"{', '.join(needs)} need the root helper. Install it below.")
+                QMessageBox.information(self, "SharkWG Plus", f"{', '.join(needs)} need the root helper. Install it below.")
             save_settings(st); set_autostart(st["launch_at_login"])
             if self.cu.text().strip() and (self.cp.text() or creds()[1]):
                 _write_private(CREDS, json.dumps({"user": self.cu.text().strip(), "pass": self.cp.text() or creds()[1]}))
@@ -1528,7 +1528,7 @@ def gui(minimized=False):
                 self.bg("fwidle", lambda: fw_apply(connected=False))
             self.refresh_home(); self.stack.setCurrentIndex(0)
             if self.connected:
-                if QMessageBox.question(self, "sharkwg", tr("Reconnect now to apply the changes?")) == QMessageBox.Yes:
+                if QMessageBox.question(self, "SharkWG Plus", tr("Reconnect now to apply the changes?")) == QMessageBox.Yes:
                     s = session(); l = find(self.locs, s["id"]) if s else None
                     if l: self.go(l)
 
@@ -1540,7 +1540,7 @@ def gui(minimized=False):
         def trust_current(self):
             ssid = wifi_ssid()
             if not ssid:
-                QMessageBox.information(self, "sharkwg", tr("Not connected to Wi-Fi.")); return
+                QMessageBox.information(self, "SharkWG Plus", tr("Not connected to Wi-Fi.")); return
             cur = self.w["trusted_ssids"].toPlainText().splitlines()
             if ssid not in cur: self.w["trusted_ssids"].setPlainText("\n".join(cur + [ssid]))
 
@@ -1549,7 +1549,7 @@ def gui(minimized=False):
             src = Path(__file__).resolve().parent
             h, p = src / "sharkwg-helper", src / "io.github.sharkwg.helper.policy"
             if not h.exists() or not p.exists():
-                QMessageBox.warning(self, "sharkwg", f"Helper files not found next to {Path(__file__).name}."); return
+                QMessageBox.warning(self, "SharkWG Plus", f"Helper files not found next to {Path(__file__).name}."); return
             tmp = Path(tempfile.mkdtemp(prefix="sharkwg-"))      # root can't read an AppImage's FUSE mount
             h, p = Path(shutil.copy(h, tmp)), Path(shutil.copy(p, tmp))
             script = (f"install -Dm755 -o root -g root '{h}' {HELPER} && "
@@ -1579,7 +1579,7 @@ def gui(minimized=False):
             s = session() if self.connected else None
             self.stack.setCurrentIndex(4)
             try: self.map.draw(self.locs, self.pings, s and s["id"])
-            except Exception as e: QMessageBox.warning(self, "sharkwg", f"Map failed: {e}")
+            except Exception as e: QMessageBox.warning(self, "SharkWG Plus", f"Map failed: {e}")
 
         # ---- stats page
         def build_stats(self):
@@ -1626,7 +1626,7 @@ def gui(minimized=False):
             if getattr(self, "_tray_sig", None) == sig: return
             self._tray_sig = sig
             self.tray.setIcon(dot_icon(ACCENT if self.connected else PAL["off"]))
-            self.tray.setToolTip("sharkwg – " + (tr("connected to {server}").replace("{server}", label(cur)) if self.connected and cur
+            self.tray.setToolTip("SharkWG Plus – " + (tr("connected to {server}").replace("{server}", label(cur)) if self.connected and cur
                                                  else tr("connected") if self.connected else tr("not connected")))
             self.tray_toggle.setText(tr("Disconnect" if self.connected else "Connect"))
             self.recent_menu.clear()
@@ -1666,7 +1666,7 @@ def gui(minimized=False):
             st = settings()
             if st.get("language") == code: return
             st["language"] = code; save_settings(st)
-            if QMessageBox.question(self, "sharkwg", tr("Restart sharkwg now to change the language?")) == QMessageBox.Yes:
+            if QMessageBox.question(self, "SharkWG Plus", tr("Restart sharkwg now to change the language?")) == QMessageBox.Yes:
                 self.restart()
 
         def restart(self):
@@ -1769,9 +1769,9 @@ def gui(minimized=False):
             if tag == "refresh" and isinstance(res, list) and res:
                 self.locs = res; self.refresh_home(); self.redraw_maps(); return
             if tag == "msg":
-                QMessageBox.information(self, "sharkwg", str(res)); self.load_settings_page(); return
+                QMessageBox.information(self, "SharkWG Plus", str(res)); self.load_settings_page(); return
             if tag in ("bypass", "fwidle"):
-                if isinstance(res, Exception): QMessageBox.warning(self, "sharkwg", str(res))
+                if isinstance(res, Exception): QMessageBox.warning(self, "SharkWG Plus", str(res))
                 return
             if tag == "ping":
                 self.pingbtn.setEnabled(True)
@@ -1784,7 +1784,7 @@ def gui(minimized=False):
                                       if isinstance(res, tuple) else f"Speed test failed: {res}")
                 return
             if tag == "leak":
-                if isinstance(res, Exception): QMessageBox.warning(self, "sharkwg", str(res)); return
+                if isinstance(res, Exception): QMessageBox.warning(self, "SharkWG Plus", str(res)); return
                 QMessageBox.information(self, "IP / DNS check",
                     f"Public IP: {res['ip']}\n{res['where']} · {res['isp']}\nSurfshark says: "
                     f"{'protected' if res['secured'] else 'NOT protected'}\n\nDNS resolver websites see: "
@@ -1801,7 +1801,7 @@ def gui(minimized=False):
                 self.busy = False; self.state = load_state()
                 if isinstance(res, Exception):
                     if tag == "up" and not session(): self.user_down = True
-                    QMessageBox.warning(self, "sharkwg", str(res))
+                    QMessageBox.warning(self, "SharkWG Plus", str(res))
                 elif tag == "up":
                     self.retries = 0; self.last_rotate = time.time()
                     s = session(); notify("VPN connected", s["label"] if s else "")

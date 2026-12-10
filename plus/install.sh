@@ -33,7 +33,7 @@ printf '#!/bin/sh\nexec %s %s "$@"\n' "$PY" "$SHARE/sharkwg_plus.py" > "$BIN"; c
 cat > "$DESK" <<EOF
 [Desktop Entry]
 Type=Application
-Name=sharkwg plus
+Name=SharkWG Plus
 Comment=Unofficial Surfshark client (WireGuard, OpenVPN, IKEv2)
 Exec=$BIN
 Icon=network-vpn

@@ -344,8 +344,8 @@ def single_instance(app, edition):
         other = bytes(s.readAll()).decode().strip()
         s.disconnectFromServer()
         if other and other != edition:
-            QMessageBox.warning(None, "sharkwg", f"sharkwg {other} is already running.\n"
-                                f"Quit it from its tray icon before opening sharkwg {edition}.")
+            QMessageBox.warning(None, "SharkWG Lite", f"SharkWG {other.title()} is already running.\n"
+                                f"Quit it from its tray icon before opening SharkWG {edition.title()}.")
         return None
     QLocalServer.removeServer(name)                     # stale socket from a crash
     srv = QLocalServer(app); srv.listen(name)
@@ -405,7 +405,7 @@ def gui():
     class Win(QWidget):
         def __init__(self):
             super().__init__()
-            self.setWindowTitle("sharkwg"); self.setMinimumSize(360, 600); self.resize(440, 720)
+            self.setWindowTitle("SharkWG Lite"); self.setMinimumSize(360, 600); self.resize(440, 720)
             self.setStyleSheet(CSS); self.setWindowIcon(dot_icon(ACCENT))
             self.bus = Bus(); self.bus.done.connect(self.on_done)
             self.state = load_state(); self.locs = fetch_locations(); self.busy = False
@@ -443,7 +443,7 @@ def gui():
         # -- home page
         def build_home(self):
             w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(24, 16, 24, 24)
-            top = QHBoxLayout(); t = QLabel("<b>shark</b>wg"); t.setStyleSheet("font-size:16px")
+            top = QHBoxLayout(); t = QLabel("<b>Shark</b>WG <span style='color:#9aa0a6'>Lite</span>"); t.setStyleSheet("font-size:16px")
             menu_btn = QPushButton("⋮", objectName="flat"); m = QMenu(self)
             m.addAction("Refresh locations", lambda: self.bg("refresh", lambda: fetch_locations(refresh=True)))
             m.addAction("Add dedicated IP…", self.add_dedicated)
@@ -633,7 +633,7 @@ def gui():
             if not p: return
             t = Path(p).read_text(errors="replace")
             if not all(k in t for k in ("[Interface]", "PrivateKey", "[Peer]", "Endpoint")):
-                QMessageBox.warning(self, "sharkwg", "That file isn't a WireGuard config."); return
+                QMessageBox.warning(self, "SharkWG Lite", "That file isn't a WireGuard config."); return
             import re
             dst = DEDICATED / (re.sub(r"[^\w.-]", "_", Path(p).stem)[:40] + ".conf")
             dst.write_text(t); os.chmod(dst, 0o600)
@@ -695,7 +695,7 @@ def gui():
             if getattr(self, "_tray_sig", None) == sig: return
             self._tray_sig = sig
             self.tray.setIcon(dot_icon(ACCENT if self.connected else "#3a3f47"))
-            self.tray.setToolTip("sharkwg – " + (f"connected to {label(cur)}" if self.connected and cur
+            self.tray.setToolTip("SharkWG Lite – " + (f"connected to {label(cur)}" if self.connected and cur
                                                  else "connected" if self.connected else "not connected"))
             self.tray_toggle.setText("Disconnect" if self.connected else "Connect")
             self.recent_menu.clear()
@@ -782,7 +782,7 @@ def gui():
             if tag in ("up", "down"):
                 self.busy = False; self.state = load_state()
                 if isinstance(res, Exception):
-                    QMessageBox.warning(self, "sharkwg", str(res))
+                    QMessageBox.warning(self, "SharkWG Lite", str(res))
                 self.bg("poll", is_up); return
             if tag == "poll" and not isinstance(res, Exception):
                 was = self.connected; self.connected = bool(res)

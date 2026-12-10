@@ -73,7 +73,7 @@ sharkwg speed           speed test through the current route
 
 `sharkwg` fetches `api.surfshark.com/v4/server/clusters/{generic,static}` for server hostnames, public keys and load. It then writes a WireGuard config with your key, imports it into NetworkManager as the connection `sharkwg` and brings it up. The config file only exists for the moment of import, in `$XDG_RUNTIME_DIR`, readable only by you. Your key never leaves your machine except as part of the WireGuard handshake.
 
-## sharkwg plus
+## SharkWG Plus
 
 The `plus/` folder is the full edition: WireGuard, OpenVPN (UDP/TCP), IKEv2, MultiHop, NoBorders, kill switch, CleanWeb (encrypted ad-blocking DNS), Bypasser (split tunneling by website/IP or by app, normal or reverse), IP rotation, pause, auto-connect (startup, untrusted Wi-Fi, after a drop), a world map on the home page, shortcuts and an IP/DNS leak check.
 
