@@ -214,7 +214,7 @@ def patch_plus(g):
 
     def fw_apply(allow=(), connected=True):
         """Kill switch is WireGuard's own; here only 'Invisible on LAN' (Windows Firewall)."""
-        name = "SharkWG invisible on LAN"
+        name = "sharkwg invisible on LAN"
         run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={name}"])
         if g["settings"]()["invisible_lan"]:
             run(["netsh", "advfirewall", "firewall", "add", "rule", f"name={name}", "dir=in", "action=block",
