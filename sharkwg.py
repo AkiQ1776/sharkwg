@@ -112,6 +112,13 @@ def fetch_locations(refresh=False):
 
 OWN = ("custom", "dedicated")       # kinds that come from a user's own .conf file
 
+def ensure_keepalive(text):
+    """Surfshark's downloaded configs (dedicated IP included) have no PersistentKeepalive. Behind NAT/CGNAT the
+    router forgets the idle UDP mapping and the tunnel stalls for a moment (calls drop and reconnect)."""
+    if re.search(r"(?im)^\s*PersistentKeepalive\s*=", text):
+        return text
+    return re.sub(r"(?im)^(\s*Endpoint\s*=.*)$", r"\1\nPersistentKeepalive = 25", text)
+
 
 def dedicated_loc(f, locs):
     """A dedicated IP .conf. Country/city/flag/map position come from the cluster with the same host prefix."""
@@ -202,7 +209,7 @@ def is_up():
 
 def build_conf(loc):
     if loc["kind"] in OWN:
-        return Path(loc["file"]).read_text()
+        return ensure_keepalive(Path(loc["file"]).read_text())
     if not KEYFILE.exists():
         raise RuntimeError(f"No private key. Generate one at my.surfshark.com → Manual setup → WireGuard and save it to {KEYFILE}")
     key = KEYFILE.read_text().strip()

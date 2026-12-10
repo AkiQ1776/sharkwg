@@ -435,6 +435,14 @@ def wg_conf(pub, ip, allowed, address, dns=None, mtu=None, key=None):
             + f"\n[Peer]\nPublicKey = {pub}\nAllowedIPs = {allowed}\nEndpoint = {ip}:51820\nPersistentKeepalive = 25\n")
 
 
+def ensure_keepalive(text):
+    """Surfshark's downloaded configs (dedicated IP included) have no PersistentKeepalive. Behind NAT/CGNAT the
+    router forgets the idle UDP mapping and the tunnel stalls for a moment (calls drop and reconnect)."""
+    if re.search(r"(?im)^\s*PersistentKeepalive\s*=", text):
+        return text
+    return re.sub(r"(?im)^(\s*Endpoint\s*=.*)$", r"\1\nPersistentKeepalive = 25", text)
+
+
 def nm_import(name, kind, text, suffix):
     run = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / APP
     run.mkdir(mode=0o700, exist_ok=True)
@@ -489,6 +497,7 @@ def up_wireguard(loc, ip, st, entry=None, entry_ip=None):
     if custom:
         text = Path(loc["file"]).read_text()
         text = re.sub(r"(?m)^DNS\s*=.*$", "DNS = " + ", ".join(dns_for(st)), text)
+        text = ensure_keepalive(text)
     else:
         text = wg_conf(loc["pub"], ip, allowed, ADDRESS, dns_for(st), mtu)
     nm_import(WG, "wireguard", text, ".conf")
