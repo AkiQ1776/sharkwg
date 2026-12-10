@@ -37,6 +37,7 @@ HELPER = "/usr/local/libexec/sharkwg-helper"
 WG, HOP, OVPN, IKE = "shkp", "shkphop", "shkpovpn", "shkpike"
 ALL_CONS = (WG, HOP, OVPN, IKE)
 MARK = 0x5357
+VPNMARK, VPNTABLE = 0x5358, 51820        # reverse split tunneling (apps that use the VPN)
 ADDRESS = "10.14.0.2/16"
 SURF_DNS = ["162.252.172.57", "149.154.159.92"]
 CLEAN_DNS = ["194.242.2.3#adblock.dns.mullvad.net"]   # Mullvad ad/tracker-blocking DNS, over TLS
@@ -313,15 +314,25 @@ def traffic():
 
 def fw_apply(allow=(), connected=True):
     st = settings()
-    ks = st["killswitch"] and connected
+    reverse = st["bypass_mode"] == "only" and (st["bypass_sites"] or st["bypass_apps"])
+    ks = st["killswitch"] and connected and not reverse   # in reverse mode only the listed traffic is guarded
     want = ks or st["invisible_lan"] or (st["bypass_apps"] and connected)
     flag = CACHE / "fw_on"
     if not want:
+        subprocess.run(["systemctl", "--user", "-q", "stop", "sharkwgapps-anchor"], capture_output=True)
         if flag.exists() and helper_installed():
             helper("off"); flag.unlink(missing_ok=True)
         return
+    anchor = ["systemctl", "--user", "-q"]
+    if st["bypass_apps"] and connected:      # keeps the bypass slice alive so nft can match it
+        if subprocess.run(anchor + ["is-active", "sharkwgapps-anchor"]).returncode:
+            subprocess.run(["systemd-run", "--user", "-q", "--slice=sharkwgapps.slice",
+                            "--unit=sharkwgapps-anchor", "sleep", "infinity"], capture_output=True)
+    else:
+        subprocess.run(anchor + ["stop", "sharkwgapps-anchor"], capture_output=True)
     cfg = {"killswitch": ks, "allow_lan": st["allow_lan"], "invisible_lan": st["invisible_lan"],
            "bypass_apps": bool(st["bypass_apps"]) and connected, "allow_icmp": st["icmp_bypass"],
+           "app_mode": st["bypass_mode"],
            "allow": list(allow)}
     helper("fw", json.dumps(cfg)); flag.touch()
 
@@ -380,9 +391,9 @@ def teardown():
 
 def up_wireguard(loc, ip, st, entry=None, entry_ip=None):
     custom = loc["kind"] == "custom"
-    only = st["bypass_mode"] == "only" and st["bypass_sites"]
+    only = st["bypass_mode"] == "only" and (st["bypass_sites"] or st["bypass_apps"])
     sites = bypass_ips(st) if st["bypass_sites"] else []
-    allowed = ", ".join(sites) if only else "0.0.0.0/0"
+    allowed = "0.0.0.0/0"
     mtu = 1280 if st["small_packets"] else (1340 if entry else None)
     if entry:                                  # outer tunnel only carries packets to the exit server
         nm_import(HOP, "wireguard", wg_conf(entry["pub"], entry_ip, f"{ip}/32", "10.14.0.2/32"), ".conf")
@@ -398,12 +409,15 @@ def up_wireguard(loc, ip, st, entry=None, entry_ip=None):
     mods = ["connection.autoconnect", "no", "ipv6.method", "disabled", "wireguard.fwmark", str(MARK)]
     mods += dns_mods(st, full_tunnel=not only)
     rules = []
+    if only:      # reverse split: the tunnel gets its own table; only listed apps/sites are routed to it
+        mods += ["wireguard.ip4-auto-default-route", "no", "ipv4.route-table", str(VPNTABLE)]
+        rules.append(f"priority 30900 fwmark {VPNMARK} table {VPNTABLE}")
+        rules += [f"priority 30901 to {s} table {VPNTABLE}" for s in sites]
     if st["icmp_bypass"] and not only:
         rules.append("priority 31000 ipproto 1 table 254")
     if sites and not only:
         rules += [f"priority 30990 to {s} table 254" for s in sites]
-    if rules:
-        mods += ["ipv4.routing-rules", ", ".join(rules)]
+    mods += ["ipv4.routing-rules", ", ".join(rules)]
     nm("connection", "modify", WG, *mods)
     nm_up(WG)
     return WG
@@ -528,14 +542,11 @@ def disconnect():
 
 
 def launch_bypassed(cmd):
-    """Start cmd in the bypass cgroup, then refresh the firewall so the rule can match it."""
+    """Start cmd in the apps cgroup: outside the VPN (bypass mode) or through it (reverse mode)."""
     import shlex
-    subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--slice=sharkwgbypass.slice",
-                      "--", *shlex.split(cmd)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1.5)
-    s = session()
-    if s and is_up():
-        fw_apply([s["ip"] + "/32"] + (bypass_ips(settings()) if settings()["bypass_mode"] == "bypass" else []))
+    subprocess.Popen(["systemd-run", "--user", "--scope", "--collect", "--slice=sharkwgapps.slice",
+                      "--", *shlex.split(cmd)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
 
 
 def stats_summary():
@@ -675,7 +686,8 @@ def cli(argv):
         p, d, u = speedtest(); print(f"ping {p} ms  down {d} Mbps  up {u} Mbps")
     elif cmd == "bypass" and len(argv) > 1:
         import shlex
-        launch_bypassed(shlex.join(argv[1:])); print("Launched outside the VPN")
+        launch_bypassed(shlex.join(argv[1:]))
+        print("Launched " + ("through" if settings()["bypass_mode"] == "only" else "outside") + " the VPN")
     elif cmd == "stats":
         s = stats_summary()
         for k in ("today", "week", "all"):
@@ -861,7 +873,7 @@ def gui(minimized=False):
             statsb.clicked.connect(lambda: (self.fill_stats(), self.stack.setCurrentIndex(3)))
             menu_btn = QPushButton("⋮", objectName="flat"); m = QMenu(self)
             m.addAction("Refresh locations", lambda: self.bg("refresh", lambda: fetch_locations(refresh=True)))
-            self.bypass_menu = m.addMenu("Launch outside VPN")
+            self.bypass_menu = m.addMenu("Launch app (Bypasser)")
             acc = m.addMenu("Surfshark account features")
             for name, url in ACCOUNT_LINKS.items():
                 acc.addAction(name, lambda u=url: QDesktopServices.openUrl(QUrl(u)))
@@ -1109,14 +1121,15 @@ def gui(minimized=False):
 
             f = box("Bypasser", "WireGuard only.")
             self.w["bypass_mode"] = QComboBox()
-            self.w["bypass_mode"].addItem("Listed websites/IPs skip the VPN", "bypass")
-            self.w["bypass_mode"].addItem("Only listed websites/IPs use the VPN", "only")
+            self.w["bypass_mode"].addItem("Bypass: listed sites/apps skip the VPN", "bypass")
+            self.w["bypass_mode"].addItem("Route via VPN: only listed sites/apps use the VPN", "only")
             f.addRow(self.w["bypass_mode"])
             self.w["bypass_sites"] = QPlainTextEdit(placeholderText="one domain or IP per line"); self.w["bypass_sites"].setFixedHeight(80)
             f.addRow("Websites / IPs", self.w["bypass_sites"])
             self.w["bypass_apps"] = QPlainTextEdit(placeholderText="one command per line, e.g. steam"); self.w["bypass_apps"].setFixedHeight(80)
             f.addRow("Apps", self.w["bypass_apps"])
-            f.addRow(sub("Start bypassed apps from ⋮ → Launch outside VPN (or `sharkwg-plus bypass <cmd>`). Apps already running aren't affected."))
+            f.addRow(sub("Start listed apps from ⋮ → Launch app (or `sharkwg-plus bypass <cmd>`); apps already running aren't affected. "
+                         "In Route via VPN mode, DNS lookups still use your normal DNS and the kill switch only guards the listed apps."))
 
             f = box("Auto-connect")
             chk("autoconnect_startup", "Connect when the app starts", f)

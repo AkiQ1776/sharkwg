@@ -4,7 +4,7 @@
 
 Commands:
   fw '<json>'   apply firewall state: {"killswitch", "allow_lan", "invisible_lan",
-                "bypass_apps", "allow": [IPs]}
+                "bypass_apps", "app_mode": "bypass"|"only", "allow": [IPs]}
   off           remove every sharkwg rule
   status        print the current sharkwg nftables ruleset
   install-ikev2 install the NetworkManager strongSwan plugin (pacman/apt/dnf)
@@ -14,6 +14,7 @@ Every input is validated; nothing from the caller reaches a shell.
 import ipaddress, json, os, shutil, subprocess, sys
 
 MARK = 0x5357           # bypass mark; also the WireGuard fwmark sharkwg-plus sets
+VPNMARK = 0x5358        # reverse split tunnel: packets of listed apps go to the VPN table
 IFPFX = "shkp"          # every sharkwg-plus tunnel interface starts with this
 LAN4 = "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255"
 LAN6 = "fe80::/10, fc00::/7, ff00::/8"
@@ -54,8 +55,10 @@ def apply(raw):
         except ValueError:
             die(f"bad address {a!r}")
     allow4 = [a for a in allow if ":" not in a]
+    only = cfg.get("app_mode") == "only"
+    amark = VPNMARK if only else MARK
     uid = caller_uid()
-    slice_path = f"user.slice/user-{uid}.slice/user@{uid}.service/sharkwgbypass.slice"
+    slice_path = f"user.slice/user-{uid}.slice/user@{uid}.service/sharkwgapps.slice"
     slice_exists = os.path.isdir("/sys/fs/cgroup/" + slice_path)
 
     rules = ["table inet sharkwg {"]
@@ -63,7 +66,7 @@ def apply(raw):
     rules += ["  chain mangle_out { type route hook output priority mangle; policy accept;",
               "    meta mark 0 ct mark != 0 meta mark set ct mark"]
     if flags["bypass_apps"] and slice_exists:
-        rules.append(f'    socket cgroupv2 level 4 "{slice_path}" meta mark set {MARK}')
+        rules.append(f'    socket cgroupv2 level 4 "{slice_path}" meta mark set {amark}')
     rules += ["    meta mark != 0 ct mark set meta mark", "  }",
               "  chain mangle_pre { type filter hook prerouting priority mangle; policy accept;",
               "    meta mark 0 ct mark != 0 meta mark set ct mark", "  }"]
@@ -81,6 +84,9 @@ def apply(raw):
         if flags["allow_lan"]:
             rules += [f"    ip daddr {{ {LAN4} }} accept", f"    ip6 daddr {{ {LAN6} }} accept"]
         rules += ["    counter drop", "  }"]
+    if only and flags["bypass_apps"]:          # VPN-only apps never leak outside the tunnel
+        rules += ["  chain app_guard { type filter hook output priority filter; policy accept;",
+                  f'    meta mark {VPNMARK} oifname != "{IFPFX}*" oifname != "lo" counter drop', "  }"]
     if flags["invisible_lan"]:
         rules += ["  chain lan_in { type filter hook input priority filter; policy accept;",
                   "    ct state established,related accept",
@@ -92,7 +98,8 @@ def apply(raw):
     rules.append("}")
     nat = ["table ip sharkwg_nat {",
            "  chain post { type nat hook postrouting priority srcnat; policy accept;",
-           f'    meta mark {MARK} oifname != "{IFPFX}*" masquerade', "  }", "}"]
+           f'    meta mark {MARK} oifname != "{IFPFX}*" masquerade',
+           f'    meta mark {VPNMARK} oifname "{IFPFX}*" masquerade', "  }", "}"]
     remove()
     nft("\n".join(rules + nat) + "\n")
     with open("/proc/sys/net/ipv4/conf/all/src_valid_mark", "w") as f:
