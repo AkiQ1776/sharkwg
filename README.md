@@ -1,0 +1,78 @@
+# sharkwg
+
+Unofficial Surfshark WireGuard client for Linux: a small Qt app and CLI that uses NetworkManager's built-in WireGuard support.
+
+> **Not affiliated with or endorsed by Surfshark.** It uses Surfshark's public server list, which is not a documented API and may change. You need your own Surfshark subscription.
+
+## Features
+
+- All Surfshark locations (regular and static IP) from a single WireGuard key, no per-server `.conf` files needed
+- **Live server load** for every location, so you can avoid busy servers
+- **Per-location ping**, sortable by clicking the Ping or Load column (click again to flip)
+- Smart location: of the 5 lowest-ping servers, picks the least loaded one
+- Favorites, recents, search, tray icon
+- Built-in speed test (Cloudflare)
+- Your own `.conf` files (for example a dedicated IP) in `~/.config/sharkwg/configs/`
+- DNS is forced through the tunnel and IPv6 is disabled on it
+- No root needed: connections go through NetworkManager
+
+## Requirements
+
+NetworkManager, Python 3.10+, PySide6, `curl`, `ping` (iputils).
+
+```sh
+# Arch / CachyOS
+sudo pacman -S --needed networkmanager pyside6 curl iputils
+# Debian / Ubuntu
+sudo apt install network-manager python3-pyside6.qtwidgets curl iputils-ping
+# Fedora
+sudo dnf install NetworkManager python3-pyside6 curl iputils
+```
+
+## Install
+
+```sh
+git clone https://github.com/AkiQ1776/sharkwg && cd sharkwg
+./install.sh
+```
+
+This installs to `~/.local` (`~/.local/bin/sharkwg` plus a menu entry). Uninstall with `./install.sh --uninstall`.
+
+## Setup
+
+1. On [my.surfshark.com](https://my.surfshark.com/vpn/manual-setup), go to **Manual setup → Router / Other device → WireGuard** and generate a key pair.
+2. Save the **private key** (shown only once) to the key file:
+   ```sh
+   mkdir -p ~/.config/sharkwg
+   (umask 077; read -rsp "Private key: " k; echo "$k" > ~/.config/sharkwg/private.key)
+   ```
+3. Quit the official Surfshark app if it's running (only one tunnel at a time), then run `sharkwg`.
+
+## CLI
+
+```
+sharkwg                 open the GUI
+sharkwg up [query]      connect (city, country or code; default: smart location)
+sharkwg down            disconnect
+sharkwg status          connection state and public IP
+sharkwg list            all locations with load
+sharkwg ping            ping every location, fastest first
+sharkwg speed           speed test through the current route
+```
+
+## Settings
+
+`~/.config/sharkwg/config.json` (also available from the ⋮ menu → Edit settings):
+
+| key | default | meaning |
+|---|---|---|
+| `exclude_countries` | `[]` | ISO country codes Smart location never picks, e.g. `["BR"]` |
+| `icmp_bypass` | `true` | Sends ping (ICMP) outside the tunnel so the Ping column shows real latency from your PC. Pings sent while connected reveal your real IP to the pinged host. Set it to `false` to keep everything in the tunnel; pings will then include the current server's latency. Applied on the next connect. |
+
+## How it works
+
+`sharkwg` fetches `api.surfshark.com/v4/server/clusters/{generic,static}` for server hostnames, public keys and load. It then writes a WireGuard config with your key, imports it into NetworkManager as the connection `sharkwg` and brings it up. The config file only exists for the moment of import, in `$XDG_RUNTIME_DIR`, readable only by you. Your key never leaves your machine except as part of the WireGuard handshake.
+
+## License
+
+GPL-3.0-or-later. Forks and modified versions have to stay open source under the same license.
