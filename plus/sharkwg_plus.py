@@ -190,9 +190,11 @@ def dedicated_loc(f, locs):
     import re
     m = re.search(r"Endpoint\s*=\s*\[?([^\]\s]+?)\]?:\d+", f.read_text(errors="replace"))
     host = m.group(1) if m else ""
-    pre = host.split(".")[0]
-    base = (next((l for l in locs if l.get("host") and l["host"].split(".")[0] == pre), None)
-            or next((l for l in locs if l.get("host") and len(pre) >= 6 and l["host"].startswith(pre[:6])), None) or {})
+    base = {}
+    for pre in (host.split(".")[0] if not re.fullmatch(r"[\d.:]+", host) else "", f.stem.lower()):
+        base = (next((l for l in locs if pre and l.get("host") and l["host"].split(".")[0] == pre), None)
+                or next((l for l in locs if len(pre) >= 6 and l.get("host") and l["host"].startswith(pre[:6])), None) or {})
+        if base: break
     d = {k: v for k, v in base.items() if k in ("country", "cc", "city", "flag", "lat", "lon", "coord")}
     d.setdefault("country", ""); d.setdefault("cc", ""); d.setdefault("city", f.stem)
     d.setdefault("flag", None); d.setdefault("coord", {})
