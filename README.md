@@ -83,6 +83,13 @@ cd plus && ./install.sh        # installs ~/.local/bin/sharkwg-plus; the root he
 
 OpenVPN, IKEv2 and NoBorders need the *service credentials* from Surfshark's manual setup page (Desktop or mobile → Credentials), entered in Settings → Service credentials. Reverse per-app split tunneling is **experimental** (website/IP reverse mode works).
 
+## Dedicated IP
+
+Both editions support Surfshark's Dedicated IP add-on. Download your dedicated IP's WireGuard config
+(my.surfshark.com → VPN → Manual setup → WireGuard → pick your Dedicated IP location), then use
+**⋮ → Add dedicated IP…** (or the "＋ Add your dedicated IP…" row at the top of the location list).
+It appears under **Dedicated IP** with its country flag and map pin; from the terminal: `sharkwg-plus up dedicated`.
+
 ## Windows (beta, untested)
 
 Download `sharkwg-lite-windows-beta.exe` or `sharkwg-plus-windows-beta.exe` from the [releases](https://github.com/AkiQ1776/sharkwg/releases). They ask for administrator rights.

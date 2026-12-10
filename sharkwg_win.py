@@ -161,7 +161,7 @@ def patch_lite(g):
 
     def ping_one(loc):
         host = loc.get("host")
-        if loc["kind"] == "custom":
+        if loc["kind"] in ("custom", "dedicated"):
             m = re.search(r"Endpoint\s*=\s*([^:\s]+)", Path(loc["file"]).read_text()); host = m and m.group(1)
         return ping_ms(host) if host else None
 
@@ -241,7 +241,7 @@ def patch_plus(g):
             run(["reg", "add", r"HKLM\Software\WireGuard", "/v", "MultipleSimultaneousTunnels",
                       "/t", "REG_DWORD", "/d", "1", "/f"])
             wg_install(HOP, g["wg_conf"](entry["pub"], entry_ip, f"{ip}/32", "10.14.0.2/32"), CFG)
-        if loc["kind"] == "custom":
+        if loc["kind"] in ("custom", "dedicated"):
             text = Path(loc["file"]).read_text()
             text = re.sub(r"(?m)^DNS\s*=.*$", "DNS = " + ", ".join(dns), text)
         else:
@@ -294,7 +294,7 @@ def patch_plus(g):
 
     def ping_one(loc):
         host = loc.get("host")
-        if loc["kind"] == "custom":
+        if loc["kind"] in ("custom", "dedicated"):
             m = re.search(r"Endpoint\s*=\s*([^:\s]+)", Path(loc["file"]).read_text()); host = m and m.group(1)
         return ping_ms(host) if host else None
 

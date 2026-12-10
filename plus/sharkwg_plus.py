@@ -8,6 +8,7 @@ Linux: NetworkManager + Qt. Windows: WireGuard for Windows / OpenVPN / built-in 
 
 CLI:  sharkwg-plus                  open the GUI (--minimized to start in the tray)
       sharkwg-plus up [query]       connect (city/country/code; default: last or smart)
+      sharkwg-plus up dedicated     connect to your dedicated IP (add it in the GUI: ⋮ → Add dedicated IP…)
       sharkwg-plus down             disconnect
       sharkwg-plus status           connection state and public IP
       sharkwg-plus list             locations with load
@@ -32,6 +33,7 @@ IKE_CA = CFG / "ikev2-ca.pem"
 STATE = CFG / "state.json"
 SETTINGS = CFG / "config.json"
 CUSTOM = CFG / "configs"            # dedicated-IP / own WireGuard .conf files
+DEDICATED = CFG / "dedicated"         # dedicated IP WireGuard .conf files
 SESSION = CACHE / "session.json"
 HISTORY = DATA / "history.jsonl"
 OVPN_ZIP = CACHE / "ovpn.zip"
@@ -58,7 +60,7 @@ ACCOUNT_LINKS = {"Alert (breach alerts)": "https://my.surfshark.com/",
                  "Smart DNS": "https://my.surfshark.com/vpn/manual-setup",
                  "Account dashboard": "https://my.surfshark.com/"}
 
-for d in (CFG, CACHE, DATA, CUSTOM, CACHE / "flags"):
+for d in (CFG, CACHE, DATA, CUSTOM, DEDICATED, CACHE / "flags"):
     d.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_SETTINGS = {
@@ -171,6 +173,8 @@ def fetch_locations(refresh=False):
         locs.append({"id": "custom:" + f.name, "kind": "custom", "country": "My configs", "cc": "",
                      "region": "Custom", "city": f.stem, "load": 0, "file": str(f),
                      "virtual": False, "flag": None})
+    for f in sorted(DEDICATED.glob("*.conf")):
+        locs.append(dedicated_loc(f, locs))
     return locs
 
 
@@ -178,8 +182,29 @@ def visible(locs):
     return [l for l in locs if l["kind"] != "noborders"]
 
 
+OWN = ("custom", "dedicated")       # kinds that come from a user's own .conf file
+
+
+def dedicated_loc(f, locs):
+    """A dedicated IP .conf. Country/city/flag/map position come from the cluster with the same host prefix."""
+    import re
+    m = re.search(r"Endpoint\s*=\s*\[?([^\]\s]+?)\]?:\d+", f.read_text(errors="replace"))
+    host = m.group(1) if m else ""
+    pre = host.split(".")[0]
+    base = (next((l for l in locs if l.get("host") and l["host"].split(".")[0] == pre), None)
+            or next((l for l in locs if l.get("host") and len(pre) >= 6 and l["host"].startswith(pre[:6])), None) or {})
+    d = {k: v for k, v in base.items() if k in ("country", "cc", "city", "flag", "lat", "lon", "coord")}
+    d.setdefault("country", ""); d.setdefault("cc", ""); d.setdefault("city", f.stem)
+    d.setdefault("flag", None); d.setdefault("coord", {})
+    d.update(id="dedicated:" + f.name, kind="dedicated", region="Dedicated IP", load=0, file=str(f),
+             virtual=False, endpoint=host)
+    return d
+
+
 def label(loc):
-    if loc["kind"] == "custom":
+    if loc["kind"] == "dedicated":
+        return "Dedicated IP – " + ", ".join(x for x in (loc["city"], loc["country"]) if x)
+    if loc["kind"] in OWN:
         return f"{loc['city']} (custom)"
     s = f"{loc['country']} – {loc['city']}"
     return s + {"static": " (static IP)", "noborders": " (NoBorders)"}.get(loc["kind"], "")
@@ -204,7 +229,7 @@ def flag_path(loc):
 
 def ping_one(loc):
     host = loc.get("host")
-    if loc["kind"] == "custom":
+    if loc["kind"] in OWN:
         m = re.search(r"Endpoint\s*=\s*([^:\s]+)", Path(loc["file"]).read_text())
         host = m and m.group(1)
     if not host:
@@ -411,7 +436,7 @@ def teardown():
 
 
 def up_wireguard(loc, ip, st, entry=None, entry_ip=None):
-    custom = loc["kind"] == "custom"
+    custom = loc["kind"] in OWN
     only = st["bypass_mode"] == "only" and (st["bypass_sites"] or st["bypass_apps"])
     sites = bypass_ips(st) if st["bypass_sites"] else []
     allowed = "0.0.0.0/0"
@@ -503,17 +528,17 @@ def connect(loc, avoid_ip=None):
     locs = fetch_locations()
     proto = st["protocol"]
     target = loc
-    if st["noborders"] and loc["kind"] != "custom":
+    if st["noborders"] and loc["kind"] not in OWN:
         nb = [l for l in locs if l["kind"] == "noborders"]
         same = [l for l in nb if l["cc"] == loc["cc"]]
         target = (same or sorted(nb, key=lambda l: l["load"]))[0]
         proto = "openvpn-tcp"
-    if loc["kind"] == "custom":
+    if loc["kind"] in OWN:
         proto = "wireguard"
-    entry = find(locs, st["multihop_entry"]) if st["multihop_entry"] and proto == "wireguard" and loc["kind"] != "custom" else None
+    entry = find(locs, st["multihop_entry"]) if st["multihop_entry"] and proto == "wireguard" and loc["kind"] not in OWN else None
     if entry and entry["id"] == loc["id"]:
         entry = None
-    if loc["kind"] == "custom":
+    if loc["kind"] in OWN:
         m = re.search(r"Endpoint\s*=\s*([^:\s]+)", Path(loc["file"]).read_text())
         ips = [m.group(1)] if m and is_ip(m.group(1)) else (resolve(m.group(1)) if m else [])
     else:
@@ -955,6 +980,7 @@ def gui(minimized=False):
             for name, url in ACCOUNT_LINKS.items():
                 acc.addAction(name, lambda u=url: QDesktopServices.openUrl(QUrl(u)))
             m.addAction("Check IP / DNS leaks", lambda: self.bg("leak", leak_check))
+            m.addAction("Add dedicated IP…", self.add_dedicated)
             m.addAction("Open configs folder", lambda: open_path(CUSTOM))
             m.addAction("Quit", self.quit); menu_btn.setMenu(m)
             top.addWidget(t); top.addStretch()
@@ -1090,7 +1116,7 @@ def gui(minimized=False):
             ms = self.pings.get(l["id"])
             it = QTreeWidgetItem(parent, [label(l) if full else l["city"] + (" (static IP)" if l["kind"] == "static" else ""),
                                           f"{ms} ms" if ms else "–",
-                                          f"{l['load']}%" if l["kind"] != "custom" else "",
+                                          f"{l['load']}%" if l["kind"] not in OWN else "",
                                           "★" if l["id"] in self.state["favorites"] else "☆"])
             it.setIcon(0, self.icon_for(l)); it.setData(0, Qt.UserRole, l["id"]); it.setToolTip(0, label(l))
             it.setForeground(1, QColor(ACCENT if ms and ms < 150 else "#d9a400" if ms and ms < 250 else "#c0504d"))
@@ -1113,12 +1139,19 @@ def gui(minimized=False):
             if self.sort:
                 col, asc = self.sort
                 key = (lambda l: self.pings.get(l["id"]) or 99999) if col == 1 else (lambda l: l["load"])
-                for l in sorted([l for l in match if l["kind"] != "custom" or col == 1], key=key, reverse=not asc):
+                for l in sorted([l for l in match if l["kind"] not in OWN or col == 1], key=key, reverse=not asc):
                     self.add_loc(self.tree.invisibleRootItem(), l, full=True)
                 return
             def group(name):
                 g = QTreeWidgetItem(self.tree, [name]); f = g.font(0); f.setBold(True); g.setFont(0, f)
                 g.setFlags(Qt.ItemIsEnabled); return g
+            ded = [l for l in match if l["kind"] == "dedicated"]
+            if ded or not q:
+                g = group("Dedicated IP"); g.setExpanded(True)
+                for l in ded: self.add_loc(g, l, full=True)
+                if not ded:
+                    a = QTreeWidgetItem(g, ["＋ Add your dedicated IP…"]); a.setData(0, Qt.UserRole, "add-dedicated")
+                    a.setForeground(0, QColor(ACCENT))
             if not q:
                 g = group("Recommended")
                 sm = QTreeWidgetItem(g, ["Smart location", "", "", ""]); sm.setData(0, Qt.UserRole, "smart")
@@ -1136,6 +1169,7 @@ def gui(minimized=False):
                 g.setExpanded(True)
             by_region = {}
             for l in match:
+                if l["kind"] == "dedicated": continue
                 by_region.setdefault(l["region"], {}).setdefault(l["country"], []).append(l)
             for region in sorted(by_region):
                 g = group(region); g.setExpanded(bool(q) or region == "Custom")
@@ -1148,8 +1182,29 @@ def gui(minimized=False):
                         c.setFlags(Qt.ItemIsEnabled); c.setExpanded(bool(q))
                         for l in ls: self.add_loc(c, l)
 
+        def add_dedicated(self):
+            from PySide6.QtWidgets import QFileDialog, QMessageBox
+            QMessageBox.information(self, "Add dedicated IP",
+                "sharkwg connects to your dedicated IP with its WireGuard config file:\n\n"
+                "1. Open my.surfshark.com → VPN → Manual setup → WireGuard.\n"
+                "2. Choose your Dedicated IP as the location and download the .conf file.\n"
+                "3. Select that file in the next window.\n\n"
+                "It shows up under \"Dedicated IP\" at the top of the location list.")
+            p, _ = QFileDialog.getOpenFileName(self, "Dedicated IP WireGuard config", str(Path.home() / "Downloads"),
+                                               "WireGuard config (*.conf)")
+            if not p: return
+            t = Path(p).read_text(errors="replace")
+            if not all(k in t for k in ("[Interface]", "PrivateKey", "[Peer]", "Endpoint")):
+                QMessageBox.warning(self, "sharkwg", "That file isn't a WireGuard config."); return
+            import re
+            dst = DEDICATED / (re.sub(r"[^\w.-]", "_", Path(p).stem)[:40] + ".conf")
+            dst.write_text(t); os.chmod(dst, 0o600)
+            self.bg("refresh", lambda: fetch_locations(refresh=True))
+
         def tree_click(self, item, col):
             lid = item.data(0, Qt.UserRole)
+            if lid == "add-dedicated":
+                self.add_dedicated(); return
             if not lid:
                 item.setExpanded(not item.isExpanded()); return
             if col == 3 and lid != "smart":
