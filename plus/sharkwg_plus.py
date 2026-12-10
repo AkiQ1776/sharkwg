@@ -413,6 +413,8 @@ def up_wireguard(loc, ip, st, entry=None, entry_ip=None):
         mods += ["wireguard.ip4-auto-default-route", "no", "ipv4.route-table", str(VPNTABLE)]
         rules.append(f"priority 30900 fwmark {VPNMARK} table {VPNTABLE}")
         rules += [f"priority 30901 to {s} table {VPNTABLE}" for s in sites]
+    if not only:  # NM ignores wireguard.fwmark with its auto default route, so route bypass-marked packets explicitly
+        rules.append(f"priority 30800 fwmark {MARK} table 254")
     if st["icmp_bypass"] and not only:
         rules.append("priority 31000 ipproto 1 table 254")
     if sites and not only:
