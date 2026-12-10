@@ -132,6 +132,11 @@ def find(locs, query):
     return hits[0] if hits else None
 
 
+def fmt_ip(r):
+    if not isinstance(r, dict): return str(r)
+    return f"IP {r.get('ip')} · {r.get('city')}, {r.get('countryCode')} · {r.get('isp')}" + (" · protected" if r.get("secured") else "")
+
+
 def flag_path(loc):
     if not loc.get("flag"):
         return None
@@ -286,12 +291,42 @@ def cli(argv):
     elif cmd == "speed":
         p, d, u = speedtest(); print(f"ping {p} ms  down {d} Mbps  up {u} Mbps")
     elif cmd == "status":
-        print("connected" if is_up() else "disconnected", public_ip())
+        print("connected" if is_up() else "disconnected", "·", fmt_ip(public_ip()))
     else:
         print(__doc__)
+        if cmd not in ("help", "-h", "--help"): sys.exit(f"unknown command: {cmd}")
 
 
 # ---------------------------------------------------------------- GUI
+def single_instance(app, edition):
+    """One sharkwg window at a time (lite OR plus). A second launch of the same edition raises the
+    running window; launching the other edition is refused. Returns the server, or None if we must exit."""
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    from PySide6.QtWidgets import QMessageBox
+    name = f"sharkwg-gui-{os.getuid() if hasattr(os, 'getuid') else os.environ.get('USERNAME', '')}"
+    s = QLocalSocket(); s.connectToServer(name)
+    if s.waitForConnected(500):
+        s.write(b"show\n"); s.flush(); s.waitForReadyRead(1000)
+        other = bytes(s.readAll()).decode().strip()
+        s.disconnectFromServer()
+        if other and other != edition:
+            QMessageBox.warning(None, "sharkwg", f"sharkwg {other} is already running.\n"
+                                f"Quit it from its tray icon before opening sharkwg {edition}.")
+        return None
+    QLocalServer.removeServer(name)                     # stale socket from a crash
+    srv = QLocalServer(app); srv.listen(name)
+    return srv
+
+
+def serve_instance(srv, edition, win):
+    def conn():
+        c = srv.nextPendingConnection()
+        c.write(edition.encode() + b"\n"); c.flush()
+        win.showNormal(); win.raise_(); win.activateWindow()
+        c.disconnected.connect(c.deleteLater)
+    srv.newConnection.connect(conn)
+
+
 def gui():
     from PySide6.QtCore import Qt, QObject, Signal, QTimer, QSize
     from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor, QAction, QFont
@@ -353,8 +388,11 @@ def gui():
             threading.Thread(target=run, daemon=True).start()
 
         def load_flags(self):
-            return {l["cc"]: str(p) for l in {l["cc"]: l for l in self.locs if l.get("flag")}.values()
-                    if (p := flag_path(l))}
+            from concurrent.futures import ThreadPoolExecutor
+            uniq = list({l["cc"]: l for l in self.locs if l.get("flag")}.values())
+            with ThreadPoolExecutor(8) as ex:           # first run downloads ~100 flags; do it 8 at a time
+                paths = list(ex.map(flag_path, uniq))
+            return {l["cc"]: str(p) for l, p in zip(uniq, paths) if p}
 
         def icon_for(self, loc):
             if loc and loc.get("cc") in self.icons:
@@ -624,7 +662,9 @@ def gui():
 
     app = QApplication(sys.argv); app.setApplicationName(APP); app.setDesktopFileName(APP)
     app.setQuitOnLastWindowClosed(False)
-    w = Win(); w.show(); sys.exit(app.exec())
+    srv = single_instance(app, "lite")
+    if srv is None: return
+    w = Win(); serve_instance(srv, "lite", w); w.show(); sys.exit(app.exec())
 
 
 if os.name == "nt":

@@ -185,6 +185,11 @@ def label(loc):
     return s + {"static": " (static IP)", "noborders": " (NoBorders)"}.get(loc["kind"], "")
 
 
+def fmt_ip(r):
+    if not isinstance(r, dict): return str(r)
+    return f"IP {r.get('ip')} · {r.get('city')}, {r.get('countryCode')} · {r.get('isp')}" + (" · protected" if r.get("secured") else "")
+
+
 def flag_path(loc):
     if not loc.get("flag"):
         return None
@@ -700,7 +705,7 @@ def cli(argv):
         disconnect(); print("Disconnected")
     elif cmd == "status":
         s = session()
-        print(("connected: " + s["label"] + f" [{s['proto']}]") if s and is_up() else "disconnected", public_ip())
+        print(("connected: " + s["label"] + f" [{s['proto']}]") if s and is_up() else "disconnected", "·", fmt_ip(public_ip()))
     elif cmd == "ping":
         locs = fetch_locations(); ms = ping_all(locs)
         for l in sorted(visible(locs), key=lambda l: ms.get(l["id"]) or 9999):
@@ -720,9 +725,39 @@ def cli(argv):
             print(f"  {hms(t):>10}  {name}")
     else:
         print(__doc__)
+        if cmd not in ("help", "-h", "--help"): sys.exit(f"unknown command: {cmd}")
 
 
 # ---------------------------------------------------------------- GUI
+def single_instance(app, edition):
+    """One sharkwg window at a time (lite OR plus). A second launch of the same edition raises the
+    running window; launching the other edition is refused. Returns the server, or None if we must exit."""
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    from PySide6.QtWidgets import QMessageBox
+    name = f"sharkwg-gui-{os.getuid() if hasattr(os, 'getuid') else os.environ.get('USERNAME', '')}"
+    s = QLocalSocket(); s.connectToServer(name)
+    if s.waitForConnected(500):
+        s.write(b"show\n"); s.flush(); s.waitForReadyRead(1000)
+        other = bytes(s.readAll()).decode().strip()
+        s.disconnectFromServer()
+        if other and other != edition:
+            QMessageBox.warning(None, "sharkwg", f"sharkwg {other} is already running.\n"
+                                f"Quit it from its tray icon before opening sharkwg {edition}.")
+        return None
+    QLocalServer.removeServer(name)                     # stale socket from a crash
+    srv = QLocalServer(app); srv.listen(name)
+    return srv
+
+
+def serve_instance(srv, edition, win):
+    def conn():
+        c = srv.nextPendingConnection()
+        c.write(edition.encode() + b"\n"); c.flush()
+        win.showNormal(); win.raise_(); win.activateWindow()
+        c.disconnected.connect(c.deleteLater)
+    srv.newConnection.connect(conn)
+
+
 def gui(minimized=False):
     from PySide6.QtCore import Qt, QObject, Signal, QTimer, QSize
     from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor, QAction, QFont, QDesktopServices
@@ -885,8 +920,11 @@ def gui(minimized=False):
             threading.Thread(target=run, daemon=True).start()
 
         def load_flags(self):
-            return {l["cc"]: str(p) for l in {l["cc"]: l for l in self.locs if l.get("flag")}.values()
-                    if (p := flag_path(l))}
+            from concurrent.futures import ThreadPoolExecutor
+            uniq = list({l["cc"]: l for l in self.locs if l.get("flag")}.values())
+            with ThreadPoolExecutor(8) as ex:           # first run downloads ~100 flags; do it 8 at a time
+                paths = list(ex.map(flag_path, uniq))
+            return {l["cc"]: str(p) for l, p in zip(uniq, paths) if p}
 
         def icon_for(self, loc):
             if loc and loc.get("cc") in self.icons:
@@ -955,15 +993,20 @@ def gui(minimized=False):
             self.stack.addWidget(w); self.refresh_home()
 
         def refresh_home(self):
+            if not self.isVisible():
+                self._stale = True; return
             sel = self.selected()
             shown = sel or smart(self.locs, self.pings)
             txt = label(sel) if sel else f"Smart location: {label(shown) if shown else '…'}"
             if shown and self.pings.get(shown["id"]): txt += f"  ·  {self.pings[shown['id']]} ms"
             self.loctext.setText(txt); self.locflag.setPixmap(self.icon_for(shown).pixmap(28, 20))
-            while self.chips.count():
+            st = settings()
+            sig = (tuple(self.state.get("recent", [])), self.connected, tuple(st["shortcuts"]), tuple(st["bypass_apps"]), len(self.icons))
+            rebuild = sig != getattr(self, "_home_sig", None); self._home_sig = sig
+            while rebuild and self.chips.count():
                 it = self.chips.takeAt(0)
                 if it.widget(): it.widget().deleteLater()
-            for rid in self.state.get("recent", []):
+            for rid in (self.state.get("recent", []) if rebuild else []):
                 l = find(self.locs, rid)
                 if not l: continue
                 b = QPushButton(label(l), objectName="chip"); b.setIcon(self.icon_for(l))
@@ -982,8 +1025,10 @@ def gui(minimized=False):
             self.features.setText(" · ".join(feats))
             paused = self.paused_until > time.time()
             color = ACCENT if self.connected else ("#d9a400" if self.busy or paused else "#3a3f47")
-            self.power.setStyleSheet(f"background:{color};")
+            if getattr(self, "_power_color", None) != color:
+                self._power_color = color; self.power.setStyleSheet(f"background:{color};")
             self.pausebtn.setEnabled(self.connected)
+            if not rebuild: return
             self.bypass_menu.clear()
             for c in st["bypass_apps"]:
                 self.bypass_menu.addAction(c, lambda c=c: self.bg("bypass", lambda: launch_bypassed(c)))
@@ -1343,6 +1388,12 @@ def gui(minimized=False):
         def closeEvent(self, e):
             e.ignore(); self.hide()
 
+        def showEvent(self, e):
+            super().showEvent(e)
+            if getattr(self, "_stale", False):
+                self._stale = False; self._home_sig = None
+                QTimer.singleShot(0, lambda: (self.refresh_home(), self.redraw_maps()))
+
         def quit(self):
             self.tray.hide(); QApplication.quit()
 
@@ -1468,16 +1519,23 @@ def gui(minimized=False):
                         self.sub.setText("The official Surfshark app is connected" if official_app_up() else "")
                     if was and not self.user_down:
                         notify("VPN disconnected", "The connection dropped.")
-                self.tray.setIcon(dot_icon(ACCENT if self.connected else "#3a3f47"))
-                self.tray.setToolTip("sharkwg: " + ("connected" if self.connected else "not connected"))
-                self.tray_toggle.setText("Disconnect" if self.connected else "Connect")
-                self.refresh_home()
-                if was != self.connected: self.redraw_maps()
+                if getattr(self, "_tray_state", None) != self.connected:      # only touch the tray on change:
+                    self._tray_state = self.connected                          # every update is a D-Bus round trip to plasmashell
+                    self.tray.setIcon(dot_icon(ACCENT if self.connected else "#3a3f47"))
+                    self.tray.setToolTip("sharkwg: " + ("connected" if self.connected else "not connected"))
+                    self.tray_toggle.setText("Disconnect" if self.connected else "Connect")
+                if self.isVisible():
+                    self.refresh_home()
+                    if was != self.connected: self.redraw_maps()
+                else:
+                    self._stale = True
                 self.watchdog()
 
     app = QApplication(sys.argv); app.setApplicationName(APP); app.setDesktopFileName(APP)
     app.setQuitOnLastWindowClosed(False)
-    w = Win()
+    srv = single_instance(app, "plus")
+    if srv is None: return
+    w = Win(); serve_instance(srv, "plus", w)
     if not minimized: w.show()
     sys.exit(app.exec())
 
