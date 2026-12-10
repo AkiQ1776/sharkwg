@@ -576,7 +576,7 @@ def connect(loc, avoid_ip=None):
                                    "noborders": target is not loc}))
     s = load_state()
     s["last"] = loc["id"]
-    s["recent"] = ([loc["id"]] + [r for r in s["recent"] if r != loc["id"]])[:3]
+    s["recent"] = ([loc["id"]] + [r for r in s["recent"] if r != loc["id"]])[:4]
     save_state(s)
 
 
@@ -1437,13 +1437,35 @@ def gui(minimized=False):
         def build_tray(self):
             self.tray = QSystemTrayIcon(dot_icon("#3a3f47"), self); TRAY[0] = self.tray
             m = QMenu(); self.tray_toggle = QAction("Connect", self, triggered=self.toggle)
-            m.addAction(self.tray_toggle)
+            m.addAction(self.tray_toggle); self.recent_menu = m.addMenu("Recent servers")
             pm = m.addMenu("Pause")
             for mins in (5, 15, 30, 60): pm.addAction(f"{mins} minutes", lambda m=mins: self.pause(m))
             m.addAction("Show", self.showNormal); m.addSeparator(); m.addAction("Quit", self.quit)
             self.tray.setContextMenu(m)
             self.tray.activated.connect(lambda r: self.setVisible(not self.isVisible()) if r == QSystemTrayIcon.Trigger else None)
             self.tray.show()
+
+        def update_tray(self):
+            """Icon, tooltip and the recent-servers menu. Only touches the tray when something changed:
+            every update is a D-Bus round trip to plasmashell."""
+            cur = self.selected()
+            recent = tuple(self.state.get("recent", []))
+            sig = (self.connected, cur and cur["id"], recent, len(self.locs))
+            if getattr(self, "_tray_sig", None) == sig: return
+            self._tray_sig = sig
+            self.tray.setIcon(dot_icon(ACCENT if self.connected else "#3a3f47"))
+            self.tray.setToolTip("sharkwg – " + (f"connected to {label(cur)}" if self.connected and cur
+                                                 else "connected" if self.connected else "not connected"))
+            self.tray_toggle.setText("Disconnect" if self.connected else "Connect")
+            self.recent_menu.clear()
+            for rid in recent:
+                l = find(self.locs, rid)
+                if not l or l.get("id") != rid: continue
+                a = self.recent_menu.addAction(self.icon_for(l), label(l), lambda l=l: self.go(l))
+                if self.connected and cur and cur["id"] == rid:
+                    a.setCheckable(True); a.setChecked(True)
+            if self.recent_menu.isEmpty():
+                self.recent_menu.addAction("No recent servers yet").setEnabled(False)
 
         def closeEvent(self, e):
             e.ignore(); self.hide()
@@ -1579,11 +1601,7 @@ def gui(minimized=False):
                         self.sub.setText("The official Surfshark app is connected" if official_app_up() else "")
                     if was and not self.user_down:
                         notify("VPN disconnected", "The connection dropped.")
-                if getattr(self, "_tray_state", None) != self.connected:      # only touch the tray on change:
-                    self._tray_state = self.connected                          # every update is a D-Bus round trip to plasmashell
-                    self.tray.setIcon(dot_icon(ACCENT if self.connected else "#3a3f47"))
-                    self.tray.setToolTip("sharkwg: " + ("connected" if self.connected else "not connected"))
-                    self.tray_toggle.setText("Disconnect" if self.connected else "Connect")
+                self.update_tray()
                 if self.isVisible():
                     self.refresh_home()
                     if was != self.connected: self.redraw_maps()
