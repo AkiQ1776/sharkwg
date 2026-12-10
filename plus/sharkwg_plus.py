@@ -1315,9 +1315,20 @@ def gui(minimized=False):
             f = box("Service credentials", "For OpenVPN, IKEv2 and NoBorders. Find them at my.surfshark.com → Manual setup → Credentials. Stored only on this PC (mode 600).")
             self.cu = QLineEdit(placeholderText="service username"); self.cp = QLineEdit(placeholderText="service password")
             self.cp.setEchoMode(QLineEdit.Password)
+            self.cred_lbl = QLabel(); self.cred_lbl.setWordWrap(True); f.addRow(self.cred_lbl)
+            gb = QPushButton("Get my credentials ↗", objectName="chip")
+            gb.setToolTip("Opens my.surfshark.com → VPN → Manual setup. Sign in, pick any protocol,\n"
+                          "then open the Credentials tab to copy your service username and password.\n"
+                          "These are NOT your Surfshark e-mail and password.")
+            gb.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://my.surfshark.com/vpn/manual-setup/main")))
+            f.addRow(gb)
             f.addRow("Username", self.cu); f.addRow("Password", self.cp)
             self.ca_lbl = sub(); f.addRow(self.ca_lbl)
-            cab = QPushButton("Choose IKEv2 certificate…", objectName="chip"); cab.clicked.connect(self.pick_ca); f.addRow(cab)
+            cab = QPushButton("Choose IKEv2 certificate…", objectName="chip"); cab.clicked.connect(self.pick_ca)
+            cab.setToolTip("Optional. Pick Surfshark's IKEv2 root certificate (.crt/.pem), downloadable at\n"
+                           "my.surfshark.com → Manual setup → IKEv2. Without it, the system's built-in\n"
+                           "certificate authorities are tried, which usually works.")
+            f.addRow(cab)
 
             if os.name == "nt":
                 f = box("System", "Needs WireGuard for Windows (wireguard.com/install); OpenVPN needs OpenVPN Community. "
@@ -1325,9 +1336,15 @@ def gui(minimized=False):
                 self.helper_lbl = sub(); v.addStretch(); self.stack.addWidget(outer); return
             f = box("System")
             self.helper_lbl = sub(); f.addRow(self.helper_lbl)
-            hb = QPushButton("Install / update root helper", objectName="chip"); hb.clicked.connect(self.install_helper); f.addRow(hb)
+            hb = QPushButton("Install / update root helper", objectName="chip"); hb.clicked.connect(self.install_helper)
+            hb.setToolTip("Installs a small root helper (asks for your password once). It's needed for the kill switch,\n"
+                          "Invisible on LAN and per-app bypass, so sharkwg doesn't have to ask for your password every time.\n"
+                          "Run it again after updating sharkwg.")
+            f.addRow(hb)
             ib = QPushButton("Install IKEv2 support", objectName="chip")
             ib.clicked.connect(lambda: self.bg("msg", lambda: (helper("install-ikev2"), "IKEv2 support installed.")[1]))
+            ib.setToolTip("Installs strongSwan, the system component NetworkManager uses for IKEv2 connections\n"
+                          "(asks for your password). Only needed if you use the IKEv2 protocol.")
             f.addRow(ib)
             v.addStretch(); self.stack.addWidget(outer)
 
@@ -1348,6 +1365,9 @@ def gui(minimized=False):
             self.w["exclude_countries"].setText(", ".join(st["exclude_countries"]))
             u, _ = creds(); self.cu.setText(u or ""); self.cp.clear()
             self.cp.setPlaceholderText("saved (type to change)" if u else "service password")
+            self.cred_lbl.setText(f"✓ Credentials saved for <b>{__import__('html').escape(u)}</b>. You're all set: OpenVPN, IKEv2 and NoBorders will use them."
+                                  if u and creds()[1] else "No credentials saved yet. Use the button below to find them.")
+            self.cred_lbl.setStyleSheet(f"color:{ACCENT}" if u and creds()[1] else "color:#9aa0a6")
             self.ca_lbl.setText(f"IKEv2 certificate: {'set' if IKE_CA.exists() else 'not set (system CAs will be tried)'}")
             if os.name == "nt": return
             self.helper_lbl.setText("Root helper: " + ("installed" if helper_installed() else
@@ -1372,6 +1392,7 @@ def gui(minimized=False):
             save_settings(st); set_autostart(st["launch_at_login"])
             if self.cu.text().strip() and (self.cp.text() or creds()[1]):
                 _write_private(CREDS, json.dumps({"user": self.cu.text().strip(), "pass": self.cp.text() or creds()[1]}))
+                self.load_settings_page()
             if not self.connected:
                 self.bg("fwidle", lambda: fw_apply(connected=False))
             self.refresh_home(); self.stack.setCurrentIndex(0)
