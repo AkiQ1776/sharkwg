@@ -1077,6 +1077,14 @@ def gui(minimized=False):
             last = self.state.get("last", "smart")
             return find(self.locs, last) if last != "smart" else None
 
+        def stats(self, l):
+            """'  ·  23 ms  ·  41% load' for a server (load is unknown for dedicated/own configs)."""
+            if not l: return ""
+            out = []
+            if self.pings.get(l["id"]): out.append(f"{self.pings[l['id']]} ms")
+            if l["kind"] not in OWN: out.append(f"{l['load']}% load")
+            return "".join("  ·  " + x for x in out)
+
         def current(self):
             """What to show: the server the live tunnel is actually on, else the reconnect target."""
             s = session() if self.connected else None
@@ -1158,10 +1166,10 @@ def gui(minimized=False):
             sel = self.current()
             shown = sel or smart(self.locs, self.pings)
             txt = label(sel) if sel else f"Smart location: {label(shown) if shown else '…'}"
-            if shown and self.pings.get(shown["id"]): txt += f"  ·  {self.pings[shown['id']]} ms"
+            txt += self.stats(shown)
             self.loctext.setText(txt); self.locflag.setPixmap(self.icon_for(shown).pixmap(28, 20))
             dsig = (tuple(l["id"] for l in self.locs if l["kind"] == "dedicated"), self.connected,
-                    (self.current() or {}).get("id"), len(self.icons))
+                    (self.current() or {}).get("id"), len(self.icons), id(self.pings), id(self.locs))
             if dsig != getattr(self, "_dip_sig", None):
                 self._dip_sig = dsig
                 while self.dipbox.count():
@@ -1170,7 +1178,7 @@ def gui(minimized=False):
                 ded = [l for l in self.locs if l["kind"] == "dedicated"]
                 for l in ded:
                     on = self.connected and (self.current() or {}).get("id") == l["id"]
-                    b = QPushButton(("●  " if on else "") + label(l), objectName="chip"); b.setIcon(self.icon_for(l))
+                    b = QPushButton(("●  " if on else "") + label(l) + self.stats(l), objectName="chip"); b.setIcon(self.icon_for(l))
                     b.setStyleSheet("text-align:left" + (f"; border-color:{ACCENT}" if on else ""))
                     b.setToolTip("Disconnect" if on else "Connect to your dedicated IP")
                     b.clicked.connect(self.toggle if on else (lambda _=0, l=l: self.go(l)))
@@ -1179,7 +1187,8 @@ def gui(minimized=False):
                     b = QPushButton(tr("＋ Add your dedicated IP…"), objectName="chip"); b.setStyleSheet("text-align:left")
                     b.clicked.connect(self.add_dedicated); self.dipbox.addWidget(b)
             st = settings()
-            sig = (tuple(self.state.get("recent", [])), self.connected, tuple(st["shortcuts"]), tuple(st["bypass_apps"]), len(self.icons))
+            sig = (tuple(self.state.get("recent", [])), self.connected, tuple(st["shortcuts"]), tuple(st["bypass_apps"]), len(self.icons),
+                   id(self.pings), id(self.locs))
             rebuild = sig != getattr(self, "_home_sig", None); self._home_sig = sig
             while rebuild and self.chips.count():
                 it = self.chips.takeAt(0)
@@ -1187,7 +1196,7 @@ def gui(minimized=False):
             for rid in (self.state.get("recent", []) if rebuild else []):
                 l = find(self.locs, rid)
                 if not l: continue
-                b = QPushButton(label(l), objectName="chip"); b.setIcon(self.icon_for(l))
+                b = QPushButton(label(l) + self.stats(l), objectName="chip"); b.setIcon(self.icon_for(l))
                 b.setStyleSheet("text-align:left"); b.clicked.connect(lambda _=0, l=l: self.go(l))
                 self.chips.addWidget(b)
             st = settings(); s = session() if self.connected else None
