@@ -622,9 +622,24 @@ def connect(loc, avoid_ip=None):
                                    "ip": ip, "start": time.time(), "hop": entry and label(entry),
                                    "noborders": target is not loc}))
     s = load_state()
-    s["last"] = loc["id"]
+    if tunnel_works():
+        s["last"] = loc["id"]                    # last *working* server: used for reconnects and crash recovery
     s["recent"] = ([loc["id"]] + [r for r in s["recent"] if r != loc["id"]])[:4]
     save_state(s)
+
+
+def tunnel_works(wait=8):
+    """True once a TCP handshake through the tunnel succeeds (a server can be 'up' yet pass no traffic)."""
+    end = time.time() + wait
+    while time.time() < end:
+        for host, port in (("1.1.1.1", 443), ("8.8.8.8", 443), ("9.9.9.9", 443)):
+            try:
+                socket.create_connection((host, port), timeout=2).close()
+                return True
+            except OSError:
+                pass
+        time.sleep(0.5)
+    return False
 
 
 def log_session(s):
@@ -749,7 +764,9 @@ def set_autostart(on):
     if on:
         f.parent.mkdir(parents=True, exist_ok=True)
         exe = Path.home() / ".local" / "bin" / APP
-        f.write_text(f"[Desktop Entry]\nType=Application\nName=SharkWG Plus\nExec={exe} --minimized\n"
+        run = (f"systemd-run --user --collect --unit={APP}-gui -p Restart=on-failure -p RestartSec=3 {exe} --minimized"
+               if shutil.which("systemd-run") else f"{exe} --minimized")
+        f.write_text(f"[Desktop Entry]\nType=Application\nName=SharkWG Plus\nExec={run}\n"
                      "Icon=network-vpn\nX-GNOME-Autostart-enabled=true\n")
     else:
         f.unlink(missing_ok=True)
@@ -1030,7 +1047,9 @@ def gui(minimized=False):
             if time.time() - cached_pings()["t"] > 600:     # so map hovers show fresh pings
                 QTimer.singleShot(2000, self.run_ping)
             st = settings()
-            if st["autoconnect_startup"] and not self.connected and not official_app_up() and not os.environ.get("SHARKWG_TEST"):
+            crashed = session() is not None              # disconnect() removes it, so it only survives a crash
+            if (st["autoconnect_startup"] or crashed) and not self.connected and not official_app_up() \
+                    and not os.environ.get("SHARKWG_TEST"):
                 QTimer.singleShot(1500, self.toggle)
 
         # ---- helpers
@@ -1757,7 +1776,7 @@ def gui(minimized=False):
             if not self.connected and session() and not self.user_down:
                 self.retries += 1
                 if self.retries <= 5:
-                    s = session(); l = find(self.locs, s["id"])
+                    s = session(); l = self.selected() or find(self.locs, s["id"])
                     notify("VPN connection lost", "Reconnecting…" + (" Kill switch is blocking traffic." if st["killswitch"] else ""))
                     self.go(l); return
             if not self.connected and st["untrusted_wifi"]:
