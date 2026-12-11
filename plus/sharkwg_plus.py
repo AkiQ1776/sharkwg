@@ -1073,8 +1073,17 @@ def gui(minimized=False):
             return QIcon.fromTheme("network-vpn")
 
         def selected(self):
+            """Reconnect target: the last server that passed traffic (or None for Smart)."""
             last = self.state.get("last", "smart")
             return find(self.locs, last) if last != "smart" else None
+
+        def current(self):
+            """What to show: the server the live tunnel is actually on, else the reconnect target."""
+            s = session() if self.connected else None
+            if s:
+                l = next((l for l in self.locs if l["id"] == s["id"]), None)
+                if l: return l
+            return self.selected()
 
         # ---- home
         def title_html(self):
@@ -1146,13 +1155,13 @@ def gui(minimized=False):
         def refresh_home(self):
             if not self.isVisible():
                 self._stale = True; return
-            sel = self.selected()
+            sel = self.current()
             shown = sel or smart(self.locs, self.pings)
             txt = label(sel) if sel else f"Smart location: {label(shown) if shown else '…'}"
             if shown and self.pings.get(shown["id"]): txt += f"  ·  {self.pings[shown['id']]} ms"
             self.loctext.setText(txt); self.locflag.setPixmap(self.icon_for(shown).pixmap(28, 20))
             dsig = (tuple(l["id"] for l in self.locs if l["kind"] == "dedicated"), self.connected,
-                    (self.selected() or {}).get("id"), len(self.icons))
+                    (self.current() or {}).get("id"), len(self.icons))
             if dsig != getattr(self, "_dip_sig", None):
                 self._dip_sig = dsig
                 while self.dipbox.count():
@@ -1160,7 +1169,7 @@ def gui(minimized=False):
                     if it.widget(): it.widget().deleteLater()
                 ded = [l for l in self.locs if l["kind"] == "dedicated"]
                 for l in ded:
-                    on = self.connected and (self.selected() or {}).get("id") == l["id"]
+                    on = self.connected and (self.current() or {}).get("id") == l["id"]
                     b = QPushButton(("●  " if on else "") + label(l), objectName="chip"); b.setIcon(self.icon_for(l))
                     b.setStyleSheet("text-align:left" + (f"; border-color:{ACCENT}" if on else ""))
                     b.setToolTip("Disconnect" if on else "Connect to your dedicated IP")
@@ -1648,7 +1657,7 @@ def gui(minimized=False):
         def update_tray(self):
             """Icon, tooltip and the recent-servers menu. Only touches the tray when something changed:
             every update is a D-Bus round trip to plasmashell."""
-            cur = self.selected()
+            cur = self.current()
             recent = tuple(self.state.get("recent", []))
             sig = (self.connected, cur and cur["id"], recent, len(self.locs))
             if getattr(self, "_tray_sig", None) == sig: return
